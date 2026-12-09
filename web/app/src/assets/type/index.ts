@@ -1,7 +1,4 @@
 import {
-  ConstsCopySetting,
-  ConstsWatermarkSetting,
-  DomainDisclaimerSettings,
   DomainConversationSetting,
   DomainWebAppLandingConfig,
 } from '@/request/types';
@@ -77,19 +74,12 @@ export interface KBDetail {
     footer_settings?: FooterSetting | null;
     catalog_settings?: CatalogSetting | null;
     theme_and_style?: ThemeAndStyleSetting | null;
-    watermark_content?: string;
-    watermark_setting?: ConstsWatermarkSetting;
-    copy_setting?: ConstsCopySetting;
-    disclaimer_settings?: DomainDisclaimerSettings;
     web_app_custom_style: {
       allow_theme_switching?: boolean;
       header_search_placeholder?: string;
       show_brand_info?: boolean;
       social_media_accounts?: DomainSocialMediaAccount[];
       footer_show_intro?: boolean;
-    };
-    contribute_settings?: {
-      is_enable: boolean;
     };
     web_app_landing_configs: DomainWebAppLandingConfig[];
   };
@@ -198,9 +188,7 @@ export interface ITreeItem {
 export interface ConversationItem {
   q: string;
   a: string;
-  score: number;
   update_time: string;
-  message_id: string;
   source: 'history' | 'chat';
   chunk_result: ChunkResultItem[];
 }

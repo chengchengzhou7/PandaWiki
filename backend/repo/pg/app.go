@@ -101,3 +101,15 @@ func (r *AppRepository) GetAppList(ctx context.Context, kbID string) (map[string
 		return app.ID, app
 	}), nil
 }
+
+// GetMCPServerSettings reads site settings without creating an app on public requests.
+func (r *AppRepository) GetMCPServerSettings(ctx context.Context, kbID string) (domain.MCPServerSettings, error) {
+	var app domain.App
+	err := r.db.WithContext(ctx).Select("settings").
+		Where("kb_id = ? AND type = ?", kbID, domain.AppTypeMcpServer).
+		First(&app).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return domain.MCPServerSettings{}, err
+	}
+	return app.Settings.MCPServerSettings, nil
+}

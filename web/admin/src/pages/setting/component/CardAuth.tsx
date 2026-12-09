@@ -26,7 +26,7 @@ import { getApiV1AuthGet, postApiV1AuthSet } from '@/request/Auth';
 
 import { message, Table, Icon, Modal } from '@ctzhian/ui';
 import { ColumnType } from '@ctzhian/ui/dist/Table';
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useAppSelector } from '@/store';
 import { BUSINESS_VERSION_PERMISSION } from '@/constant/version';
@@ -86,77 +86,73 @@ const CardAuth = ({ kb, refresh }: CardAuthProps) => {
       user_filter: '',
     },
   });
-  const sourceTypeRef = useRef(watch('source_type'));
   const source_type = watch('source_type');
   const userInfoUrl = watch('user_info_url');
   const enabled = watch('enabled');
 
   const tips = '(联创版/企业版可用)';
 
-  const onSubmit = handleSubmit(value => {
-    Promise.all([
-      putApiV1KnowledgeBaseDetail({
+  const onSubmit = handleSubmit(async value => {
+    const needsAuth = value.enabled === '2';
+    const passwordAuth =
+      needsAuth && value.source_type === EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword;
+    const providerAuth = needsAuth && !passwordAuth;
+    try {
+      if (providerAuth) {
+        if (isBusiness) {
+          await postApiProV1AuthSet({
+            kb_id,
+            source_type: value.source_type as ConstsSourceType,
+            client_id: value.client_id,
+            client_secret: value.client_secret,
+            agent_id: value.agent_id,
+            token_url: value.token_url,
+            authorize_url: value.authorize_url,
+            scopes: value.scopes,
+            user_info_url: value.user_info_url,
+            id_field: value.id_field,
+            name_field: value.name_field,
+            avatar_field: value.avatar_field,
+            email_field: value.email_field,
+            cas_url: value.cas_url,
+            cas_version: value.cas_version,
+            proxy: value.proxy,
+            bind_dn: value.bind_dn,
+            bind_password: value.bind_password,
+            ldap_server_url: value.ldap_server_url,
+            user_base_dn: value.user_base_dn,
+            user_filter: value.user_filter,
+          });
+        } else if (value.source_type === EXTEND_CONSTS_SOURCE_TYPE.SourceTypeGitHub) {
+          await postApiV1AuthSet({
+            kb_id,
+            source_type: 'github',
+            client_id: value.client_id,
+            client_secret: value.client_secret,
+            proxy: value.proxy,
+          });
+        } else {
+          message.error('请选择可用的登录方式');
+          return;
+        }
+      }
+
+      await putApiV1KnowledgeBaseDetail({
         id: kb.id!,
         access_settings: {
           ...kb.access_settings,
-          simple_auth: {
-            enabled:
-              value.enabled === '2' &&
-              source_type === EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword,
-            password: value.password,
-          },
-          enterprise_auth: {
-            enabled:
-              value.enabled === '2' &&
-              source_type !== EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword,
-          },
+          simple_auth: { enabled: passwordAuth, password: value.password },
+          enterprise_auth: { enabled: providerAuth },
           source_type: value.source_type as ConstsSourceType,
           is_forbidden: value.enabled === '3',
         },
-      }),
-      value.enabled === '2' &&
-      source_type !== EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword
-        ? isBusiness
-          ? postApiProV1AuthSet({
-              kb_id,
-              source_type: value.source_type as ConstsSourceType,
-              client_id: value.client_id,
-              client_secret: value.client_secret,
-              agent_id: value.agent_id,
-              token_url: value.token_url,
-              authorize_url: value.authorize_url,
-              scopes: value.scopes,
-              user_info_url: value.user_info_url,
-              id_field: value.id_field,
-              name_field: value.name_field,
-              avatar_field: value.avatar_field,
-              email_field: value.email_field,
-              cas_url: value.cas_url,
-              cas_version: value.cas_version,
-              proxy: value.proxy,
-              // ldap
-              bind_dn: value.bind_dn,
-              bind_password: value.bind_password,
-              ldap_server_url: value.ldap_server_url,
-              user_base_dn: value.user_base_dn,
-              user_filter: value.user_filter,
-            })
-          : postApiV1AuthSet({
-              kb_id,
-              source_type: value.source_type as 'github',
-              client_id: value.client_id,
-              client_secret: value.client_secret,
-              proxy: value.proxy,
-            })
-        : Promise.resolve(),
-    ]).then(() => {
-      refresh({
-        enabled: value.enabled === '2',
-        password: value.password,
       });
+      refresh({ enabled: needsAuth, password: value.password });
       message.success('保存成功');
       setIsEdit(false);
-    });
+    } catch {
+      // The request client displays the server error.
+    }
   });
 
   const isBusiness = useMemo(() => {
@@ -164,12 +160,13 @@ const CardAuth = ({ kb, refresh }: CardAuthProps) => {
   }, [license]);
 
   useEffect(() => {
-    const source_type = isBusiness
-      ? kb.access_settings?.source_type ||
-        EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword
-      : EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword;
-    setValue('source_type', source_type);
-    sourceTypeRef.current = source_type;
+    const configuredSource = kb.access_settings?.source_type;
+    setValue(
+      'source_type',
+      (isBusiness || configuredSource === EXTEND_CONSTS_SOURCE_TYPE.SourceTypeGitHub
+        ? configuredSource
+        : undefined) || EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword,
+    );
   }, [kb, isBusiness]);
 
   useEffect(() => {
@@ -185,13 +182,22 @@ const CardAuth = ({ kb, refresh }: CardAuthProps) => {
     }
   }, [kb]);
 
-  const getAuth = () => {
+  const getAuth = async (signal?: AbortSignal) => {
+    if (source_type === EXTEND_CONSTS_SOURCE_TYPE.SourceTypePassword) return;
+    try {
+      await loadAuth(signal);
+    } catch {
+      // The request client displays the server error.
+    }
+  };
+
+  const loadAuth = (signal?: AbortSignal) => {
     if (isBusiness) {
-      getApiProV1AuthGet({
+      return getApiProV1AuthGet({
         kb_id,
         source_type: source_type as ConstsSourceType,
-      }).then(res => {
-        if (!res) return;
+      }, { signal }).then(res => {
+        if (!res || signal?.aborted) return;
         setMemberList(res.auths || []);
         setValue('client_id', res.client_id!);
         setValue('client_secret', res.client_secret!);
@@ -215,11 +221,11 @@ const CardAuth = ({ kb, refresh }: CardAuthProps) => {
         setValue('user_filter', res.user_filter!);
       });
     } else if (source_type === EXTEND_CONSTS_SOURCE_TYPE.SourceTypeGitHub) {
-      getApiV1AuthGet({
+      return getApiV1AuthGet({
         kb_id,
         source_type: source_type as ConstsSourceType,
-      }).then(res => {
-        if (!res) return;
+      }, { signal }).then(res => {
+        if (!res || signal?.aborted) return;
         setMemberList(res.auths || []);
         setValue('client_id', res.client_id!);
         setValue('client_secret', res.client_secret!);
@@ -230,7 +236,13 @@ const CardAuth = ({ kb, refresh }: CardAuthProps) => {
 
   useEffect(() => {
     if (!kb_id || enabled !== '2') return;
-    getAuth();
+    const controller = new AbortController();
+    setMemberList([]);
+    setValue('client_id', '');
+    setValue('client_secret', '');
+    setValue('proxy', '');
+    getAuth(controller.signal);
+    return () => controller.abort();
   }, [kb_id, isBusiness, source_type, enabled]);
 
   const columns: ColumnType<GithubComChaitinPandaWikiProApiAuthV1AuthItem>[] = [
@@ -905,12 +917,8 @@ const CardAuth = ({ kb, refresh }: CardAuthProps) => {
                       LDAP 登录{' '}
                       <VersionCanUse permission={BUSINESS_VERSION_PERMISSION} />
                     </MenuItem>
-                    <MenuItem
-                      value={EXTEND_CONSTS_SOURCE_TYPE.SourceTypeGitHub}
-                      disabled={!isBusiness}
-                    >
-                      GitHub 登录{' '}
-                      <VersionCanUse permission={BUSINESS_VERSION_PERMISSION} />
+                    <MenuItem value={EXTEND_CONSTS_SOURCE_TYPE.SourceTypeGitHub}>
+                      GitHub 登录
                     </MenuItem>
                   </Select>
                 )}

@@ -32,7 +32,8 @@ func NewNavHandler(
 		auth:        auth,
 	}
 
-	group := echo.Group("/api/v1/nav", h.auth.Authorize, h.auth.ValidateKBUserPerm(consts.UserKBPermissionDocManage))
+	docPermission := h.auth.ValidateKBUserPerm(consts.UserKBPermissionDocManage)
+	group := echo.Group("/api/v1/nav", h.auth.Authorize, docPermission)
 	group.GET("/list", h.NavList)
 	group.POST("/add", h.NavAdd)
 	group.DELETE("/delete", h.NavDelete)

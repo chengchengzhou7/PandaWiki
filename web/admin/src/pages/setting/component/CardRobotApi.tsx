@@ -7,7 +7,6 @@ import {
   Radio,
   RadioGroup,
   Stack,
-  TextField,
 } from '@mui/material';
 import ShowText from '@/components/ShowText';
 import { getApiV1AppDetail, putApiV1App } from '@/request/App';
@@ -16,8 +15,6 @@ import { useEffect, useState } from 'react';
 import { FormItem, SettingCardItem, SecretTextField } from './Common';
 import { DomainAppDetailResp } from '@/request/types';
 import { message } from '@ctzhian/ui';
-import { BUSINESS_VERSION_PERMISSION } from '@/constant/version';
-import { useAppSelector } from '@/store';
 
 const CardRobotApi = ({
   kb,
@@ -28,7 +25,6 @@ const CardRobotApi = ({
 }) => {
   const [isEdit, setIsEdit] = useState(false);
   const [detail, setDetail] = useState<DomainAppDetailResp | null>(null);
-  const { license } = useAppSelector(state => state.config);
   const {
     control,
     handleSubmit,
@@ -65,9 +61,9 @@ const CardRobotApi = ({
   }, [kb]);
 
   const onSubmit = handleSubmit(data => {
-    if (!kb) return;
+    if (!kb || !detail?.id) return;
     putApiV1App(
-      { id: detail!.id! },
+      { id: detail.id },
       {
         kb_id: kb.id!,
         settings: {
@@ -109,7 +105,7 @@ const CardRobotApi = ({
       }
       onSubmit={onSubmit}
     >
-      <FormItem label='问答机器人 API' permission={BUSINESS_VERSION_PERMISSION}>
+      <FormItem label='问答机器人 API'>
         <FormControl>
           <Controller
             control={control}
@@ -117,6 +113,7 @@ const CardRobotApi = ({
             render={({ field }) => (
               <RadioGroup
                 {...field}
+                name='openai-api-enabled'
                 onChange={e => {
                   field.onChange(e.target.value === 'true');
                   setIsEdit(true);
@@ -140,7 +137,7 @@ const CardRobotApi = ({
         </FormControl>
       </FormItem>
 
-      {isEnabled && BUSINESS_VERSION_PERMISSION.includes(license.edition!) && (
+      {isEnabled && (
         <>
           <FormItem label='API Token' required>
             <Controller
@@ -148,6 +145,7 @@ const CardRobotApi = ({
               name='secret_key'
               rules={{
                 required: 'API Token 不能为空',
+                validate: value => !!value.trim() || 'API Token 不能为空',
               }}
               render={({ field }) => (
                 <SecretTextField

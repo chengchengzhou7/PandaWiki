@@ -64,24 +64,6 @@ definitions:
     - AuthTypeNull
     - AuthTypeSimple
     - AuthTypeEnterprise
-  consts.CopySetting:
-    enum:
-    - ""
-    - append
-    - disabled
-    type: string
-    x-enum-comments:
-      CopySettingAppend: 增加内容尾巴
-      CopySettingDisabled: 禁止复制内容
-      CopySettingNone: 无限制
-    x-enum-descriptions:
-    - 无限制
-    - 增加内容尾巴
-    - 禁止复制内容
-    x-enum-varnames:
-    - CopySettingNone
-    - CopySettingAppend
-    - CopySettingDisabled
   consts.CrawlerSource:
     enum:
     - url
@@ -332,33 +314,6 @@ definitions:
     x-enum-varnames:
     - UserRoleAdmin
     - UserRoleUser
-  consts.WatermarkSetting:
-    enum:
-    - ""
-    - hidden
-    - visible
-    type: string
-    x-enum-comments:
-      WatermarkDisabled: 未开启水印
-      WatermarkHidden: 隐形水印
-      WatermarkVisible: 显性水印
-    x-enum-descriptions:
-    - 未开启水印
-    - 隐形水印
-    - 显性水印
-    x-enum-varnames:
-    - WatermarkDisabled
-    - WatermarkHidden
-    - WatermarkVisible
-  domain.AIFeedbackSettings:
-    properties:
-      ai_feedback_type:
-        items:
-          type: string
-        type: array
-      is_enabled:
-        type: boolean
-    type: object
   domain.AccessSettings:
     properties:
       base_url:
@@ -436,10 +391,6 @@ definitions:
     type: object
   domain.AppSettings:
     properties:
-      ai_feedback_settings:
-        allOf:
-        - $ref: '#/definitions/domain.AIFeedbackSettings'
-        description: AI feedback
       body_code:
         type: string
       btns:
@@ -453,13 +404,6 @@ definitions:
         $ref: '#/definitions/domain.ContributeSettings'
       conversation_setting:
         $ref: '#/definitions/domain.ConversationSetting'
-      copy_setting:
-        allOf:
-        - $ref: '#/definitions/consts.CopySetting'
-        enum:
-        - ""
-        - append
-        - disabled
       desc:
         description: seo
         type: string
@@ -472,18 +416,11 @@ definitions:
         type: boolean
       dingtalk_bot_template_id:
         type: string
-      disclaimer_settings:
-        allOf:
-        - $ref: '#/definitions/domain.DisclaimerSettings'
-        description: Disclaimer Settings
       discord_bot_is_enabled:
         description: DisCordBot
         type: boolean
       discord_bot_token:
         type: string
-      document_feedback_is_enabled:
-        description: document feedback
-        type: boolean
       feishu_bot_app_id:
         type: string
       feishu_bot_app_secret:
@@ -536,19 +473,6 @@ definitions:
       title:
         description: nav
         type: string
-      watermark_content:
-        type: string
-      watermark_setting:
-        allOf:
-        - $ref: '#/definitions/consts.WatermarkSetting'
-        enum:
-        - ""
-        - hidden
-        - visible
-      web_app_comment_settings:
-        allOf:
-        - $ref: '#/definitions/domain.WebAppCommentSettings'
-        description: webapp comment settings
       web_app_custom_style:
         allOf:
         - $ref: '#/definitions/domain.WebAppCustomSettings'
@@ -621,10 +545,6 @@ definitions:
     type: object
   domain.AppSettingsResp:
     properties:
-      ai_feedback_settings:
-        allOf:
-        - $ref: '#/definitions/domain.AIFeedbackSettings'
-        description: AI feedback
       body_code:
         type: string
       btns:
@@ -638,8 +558,6 @@ definitions:
         $ref: '#/definitions/domain.ContributeSettings'
       conversation_setting:
         $ref: '#/definitions/domain.ConversationSetting'
-      copy_setting:
-        $ref: '#/definitions/consts.CopySetting'
       desc:
         description: seo
         type: string
@@ -652,18 +570,11 @@ definitions:
         type: boolean
       dingtalk_bot_template_id:
         type: string
-      disclaimer_settings:
-        allOf:
-        - $ref: '#/definitions/domain.DisclaimerSettings'
-        description: Disclaimer Settings
       discord_bot_is_enabled:
         description: DisCordBot
         type: boolean
       discord_bot_token:
         type: string
-      document_feedback_is_enabled:
-        description: document feedback
-        type: boolean
       feishu_bot_app_id:
         type: string
       feishu_bot_app_secret:
@@ -716,14 +627,6 @@ definitions:
       title:
         description: nav
         type: string
-      watermark_content:
-        type: string
-      watermark_setting:
-        $ref: '#/definitions/consts.WatermarkSetting'
-      web_app_comment_settings:
-        allOf:
-        - $ref: '#/definitions/domain.WebAppCommentSettings'
-        description: webapp comment settings
       web_app_custom_style:
         allOf:
         - $ref: '#/definitions/domain.WebAppCustomSettings'
@@ -1035,83 +938,6 @@ definitions:
       type:
         type: string
     type: object
-  domain.CommentDeleteReq:
-    properties:
-      ids:
-        items:
-          type: string
-        type: array
-      kb_id:
-        type: string
-    required:
-    - ids
-    - kb_id
-    type: object
-  domain.CommentInfo:
-    properties:
-      auth_user_id:
-        type: integer
-      avatar:
-        description: avatar
-        type: string
-      email:
-        type: string
-      remote_ip:
-        type: string
-      user_name:
-        type: string
-    type: object
-  domain.CommentListItem:
-    properties:
-      content:
-        type: string
-      created_at:
-        type: string
-      id:
-        type: string
-      info:
-        $ref: '#/definitions/domain.CommentInfo'
-      ip_address:
-        allOf:
-        - $ref: '#/definitions/domain.IPAddress'
-        description: ip地址
-      node_id:
-        type: string
-      node_name:
-        description: 文档标题
-        type: string
-      node_type:
-        type: integer
-      root_id:
-        type: string
-      status:
-        allOf:
-        - $ref: '#/definitions/github_com_chaitin_panda-wiki_domain.CommentStatus'
-        description: 'status : -1 reject 0 pending 1 accept'
-    type: object
-  domain.CommentReq:
-    properties:
-      captcha_token:
-        type: string
-      content:
-        type: string
-      node_id:
-        type: string
-      parent_id:
-        type: string
-      pic_urls:
-        items:
-          type: string
-        type: array
-      root_id:
-        type: string
-      user_name:
-        type: string
-    required:
-    - content
-    - node_id
-    - pic_urls
-    type: object
   domain.CompleteReq:
     properties:
       prefix:
@@ -1161,10 +987,6 @@ definitions:
         $ref: '#/definitions/domain.AppType'
       created_at:
         type: string
-      feedback_info:
-        allOf:
-        - $ref: '#/definitions/domain.FeedBackInfo'
-        description: 用户反馈信息
       id:
         type: string
       info:
@@ -1196,10 +1018,6 @@ definitions:
         items:
           type: string
         type: array
-      info:
-        allOf:
-        - $ref: '#/definitions/domain.FeedBackInfo'
-        description: feedbackinfo
       kb_id:
         type: string
       model:
@@ -1220,34 +1038,6 @@ definitions:
         $ref: '#/definitions/schema.RoleType'
       total_tokens:
         type: integer
-    type: object
-  domain.ConversationMessageListItem:
-    properties:
-      app_id:
-        type: string
-      app_type:
-        $ref: '#/definitions/domain.AppType'
-      conversation_id:
-        type: string
-      conversation_info:
-        allOf:
-        - $ref: '#/definitions/domain.ConversationInfo'
-        description: userInfo
-      created_at:
-        type: string
-      id:
-        type: string
-      info:
-        allOf:
-        - $ref: '#/definitions/domain.FeedBackInfo'
-        description: feedbackInfo
-      ip_address:
-        $ref: '#/definitions/domain.IPAddress'
-      question:
-        type: string
-      remote_ip:
-        description: stats
-        type: string
     type: object
   domain.ConversationReference:
     properties:
@@ -1383,11 +1173,6 @@ definitions:
       title_color:
         type: string
     type: object
-  domain.DisclaimerSettings:
-    properties:
-      content:
-        type: string
-    type: object
   domain.EnterpriseAuth:
     properties:
       enabled:
@@ -1430,35 +1215,6 @@ definitions:
         type: string
       type:
         type: string
-    type: object
-  domain.FeedBackInfo:
-    properties:
-      feedback_content:
-        type: string
-      feedback_type:
-        type: string
-      score:
-        $ref: '#/definitions/domain.ScoreType'
-    type: object
-  domain.FeedbackRequest:
-    properties:
-      conversation_id:
-        type: string
-      feedback_content:
-        description: 限制内容长度
-        maxLength: 200
-        type: string
-      message_id:
-        type: string
-      score:
-        allOf:
-        - $ref: '#/definitions/domain.ScoreType'
-        description: -1 踩 ,0 1 赞成
-      type:
-        description: 内容不准确，没有帮助，.......
-        type: string
-    required:
-    - message_id
     type: object
   domain.FooterSettings:
     properties:
@@ -2116,15 +1872,6 @@ definitions:
       success:
         type: boolean
     type: object
-  domain.PaginatedResult-array_domain_ConversationMessageListItem:
-    properties:
-      data:
-        items:
-          $ref: '#/definitions/domain.ConversationMessageListItem'
-        type: array
-      total:
-        type: integer
-    type: object
   domain.ProviderModelListItem:
     properties:
       model:
@@ -2189,41 +1936,6 @@ definitions:
         type: string
       success:
         type: boolean
-    type: object
-  domain.ScoreType:
-    enum:
-    - 1
-    - -1
-    type: integer
-    x-enum-varnames:
-    - Like
-    - DisLike
-  domain.ShareCommentListItem:
-    properties:
-      content:
-        type: string
-      created_at:
-        type: string
-      id:
-        type: string
-      info:
-        $ref: '#/definitions/domain.CommentInfo'
-      ip_address:
-        allOf:
-        - $ref: '#/definitions/domain.IPAddress'
-        description: ip地址
-      kb_id:
-        type: string
-      node_id:
-        type: string
-      parent_id:
-        type: string
-      pic_urls:
-        items:
-          type: string
-        type: array
-      root_id:
-        type: string
     type: object
   domain.ShareConversationDetailResp:
     properties:
@@ -2496,22 +2208,9 @@ definitions:
     properties:
       disclaimer_content:
         type: string
-      feedback_enable:
-        type: boolean
-      feedback_type:
-        items:
-          type: string
-        type: array
       prompt:
         type: string
       text_response_enable:
-        type: boolean
-    type: object
-  domain.WebAppCommentSettings:
-    properties:
-      is_enable:
-        type: boolean
-      moderation_enable:
         type: boolean
     type: object
   domain.WebAppCustomSettings:
@@ -2808,17 +2507,6 @@ definitions:
       error:
         type: string
     type: object
-  github_com_chaitin_panda-wiki_domain.CommentStatus:
-    enum:
-    - -1
-    - 0
-    - 1
-    format: int32
-    type: integer
-    x-enum-varnames:
-    - CommentStatusReject
-    - CommentStatusPending
-    - CommentStatusAccepted
   github_com_chaitin_panda-wiki_domain.ModelListItem:
     properties:
       api_header:
@@ -2957,30 +2645,12 @@ definitions:
     - User
     - System
     - Tool
-  share.ShareCommentLists:
-    properties:
-      data:
-        items:
-          $ref: '#/definitions/domain.ShareCommentListItem'
-        type: array
-      total:
-        type: integer
-    type: object
   v1.AuthLoginSimpleReq:
     properties:
       password:
         type: string
     required:
     - password
-    type: object
-  v1.CommentLists:
-    properties:
-      data:
-        items:
-          $ref: '#/definitions/domain.CommentListItem'
-        type: array
-      total:
-        type: integer
     type: object
   v1.ConversationListItems:
     properties:
@@ -3113,8 +2783,6 @@ definitions:
         - $ref: '#/definitions/consts.UserKBPermission'
         enum:
         - full_control
-        - doc_manage
-        - data_operate
       user_id:
         type: string
     required:
@@ -3142,8 +2810,6 @@ definitions:
         - $ref: '#/definitions/consts.UserKBPermission'
         enum:
         - full_control
-        - doc_manage
-        - data_operate
       user_id:
         type: string
     required:
@@ -3366,21 +3032,6 @@ definitions:
     - id
     - new_password
     type: object
-  v1.ShareFileUploadUrlReq:
-    properties:
-      captcha_token:
-        type: string
-      url:
-        type: string
-    required:
-    - captcha_token
-    - url
-    type: object
-  v1.ShareFileUploadUrlResp:
-    properties:
-      key:
-        type: string
-    type: object
   v1.ShareNodeDetailResp:
     properties:
       content:
@@ -3481,12 +3132,6 @@ definitions:
     properties:
       disclaimer_content:
         type: string
-      feedback_enable:
-        type: boolean
-      feedback_type:
-        items:
-          type: string
-        type: array
       wechat_app_is_enabled:
         type: boolean
     type: object
@@ -3702,75 +3347,6 @@ paths:
       summary: 设置授权信息
       tags:
       - Auth
-  /api/v1/comment:
-    get:
-      consumes:
-      - application/json
-      description: GetCommentModeratedList
-      parameters:
-      - in: query
-        name: kb_id
-        required: true
-        type: string
-      - in: query
-        minimum: 1
-        name: page
-        required: true
-        type: integer
-      - in: query
-        minimum: 1
-        name: per_page
-        required: true
-        type: integer
-      - enum:
-        - -1
-        - 0
-        - 1
-        format: int32
-        in: query
-        name: status
-        type: integer
-        x-enum-varnames:
-        - CommentStatusReject
-        - CommentStatusPending
-        - CommentStatusAccepted
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: conversationList
-          schema:
-            allOf:
-            - $ref: '#/definitions/domain.PWResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/v1.CommentLists'
-              type: object
-      summary: GetCommentModeratedList
-      tags:
-      - comment
-  /api/v1/comment/delete:
-    post:
-      consumes:
-      - application/json
-      description: CommentDelete
-      parameters:
-      - description: CommentDeleteReq
-        in: body
-        name: req
-        required: true
-        schema:
-          $ref: '#/definitions/domain.CommentDeleteReq'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: total
-          schema:
-            $ref: '#/definitions/domain.Response'
-      summary: CommentDelete
-      tags:
-      - comment
   /api/v1/conversation:
     get:
       consumes:
@@ -3844,70 +3420,6 @@ paths:
       summary: get conversation detail
       tags:
       - conversation
-  /api/v1/conversation/message/detail:
-    get:
-      consumes:
-      - application/json
-      description: Get message detail
-      parameters:
-      - in: query
-        name: id
-        required: true
-        type: string
-      - in: query
-        name: kb_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/domain.PWResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/domain.ConversationMessage'
-              type: object
-      summary: Get message detail
-      tags:
-      - Message
-  /api/v1/conversation/message/list:
-    get:
-      consumes:
-      - application/json
-      description: GetMessageFeedBackList
-      parameters:
-      - in: query
-        name: kb_id
-        required: true
-        type: string
-      - in: query
-        minimum: 1
-        name: page
-        required: true
-        type: integer
-      - in: query
-        minimum: 1
-        name: per_page
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: MessageList
-          schema:
-            allOf:
-            - $ref: '#/definitions/domain.PWResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/domain.PaginatedResult-array_domain_ConversationMessageListItem'
-              type: object
-      summary: GetMessageFeedBackList
-      tags:
-      - Message
   /api/v1/crawler/export:
     post:
       consumes:
@@ -5854,28 +5366,6 @@ paths:
       summary: ChatCompletions
       tags:
       - share_chat
-  /share/v1/chat/feedback:
-    post:
-      consumes:
-      - application/json
-      description: Process user feedback for chat conversations
-      parameters:
-      - description: feedback request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/domain.FeedbackRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/domain.Response'
-      summary: Handle chat feedback
-      tags:
-      - share_chat
   /share/v1/chat/message:
     post:
       consumes:
@@ -5984,59 +5474,6 @@ paths:
       summary: WidgetSearch
       tags:
       - Widget
-  /share/v1/comment:
-    post:
-      consumes:
-      - application/json
-      description: CreateComment
-      parameters:
-      - description: Comment
-        in: body
-        name: comment
-        required: true
-        schema:
-          $ref: '#/definitions/domain.CommentReq'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: CommentID
-          schema:
-            allOf:
-            - $ref: '#/definitions/domain.PWResponse'
-            - properties:
-                data:
-                  type: string
-              type: object
-      summary: CreateComment
-      tags:
-      - share_comment
-  /share/v1/comment/list:
-    get:
-      consumes:
-      - application/json
-      description: GetCommentList
-      parameters:
-      - description: nodeID
-        in: query
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: CommentList
-          schema:
-            allOf:
-            - $ref: '#/definitions/domain.PWResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/share.ShareCommentLists'
-              type: object
-      summary: GetCommentList
-      tags:
-      - share_comment
   /share/v1/common/file/upload:
     post:
       consumes:
@@ -6070,34 +5507,6 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/github_com_chaitin_panda-wiki_api_share_v1.FileUploadResp'
-              type: object
-      summary: 文件上传
-      tags:
-      - ShareFile
-  /share/v1/common/file/upload/url:
-    post:
-      consumes:
-      - application/json
-      description: 前台用户上传文件,目前只支持图片文件上传
-      operationId: share-FileUploadByUrl
-      parameters:
-      - description: body
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/v1.ShareFileUploadUrlReq'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/domain.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/v1.ShareFileUploadUrlResp'
               type: object
       summary: 文件上传
       tags:

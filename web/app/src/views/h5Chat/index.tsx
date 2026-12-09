@@ -9,21 +9,12 @@ import SSEClient from '@/utils/fetch';
 import { message } from '@ctzhian/ui';
 import { getShareV1AppWechatInfo } from '@/request/ShareChat';
 import { IconCopy } from '@/components/icons';
-import { postShareV1ChatFeedback } from '@/request/ShareChat';
 import { copyText } from '@/utils';
 import LoadingIcon from '@/assets/images/loading.png';
 import Image from 'next/image';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import { useStore } from '@/provider';
-import Feedback from '@/components/feedback';
 import { ConstsSourceType, V1WechatAppInfoResp } from '@/request/types';
 import { useBasePath } from '@/hooks';
-import {
-  IconADiancaiWeixuanzhong2,
-  IconDiancaiWeixuanzhong,
-  IconDianzanXuanzhong1,
-  IconDianzanWeixuanzhong,
-} from '@panda-wiki/icons';
 
 interface Message {
   id: string;
@@ -236,26 +227,17 @@ const H5Chat = () => {
   );
   const [loading, setLoading] = useState(true);
   const [answer, setAnswer] = useState('');
-  const [score, setScore] = useState(0);
-  const [message_id, setMessageId] = useState('');
-  const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
-  const { kbDetail } = useStore();
   const basePath = useBasePath();
 
   const [showScrollTop, setShowScrollTop] = useState(false);
 
-  const isFeedbackEnabled = useMemo(() => {
-    return appSetting?.feedback_enable ?? false;
-  }, [appSetting]);
-
   const disclaimerContent = useMemo(() => {
     return (
       appSetting?.disclaimer_content ??
-      kbDetail?.settings?.disclaimer_settings?.content ??
-      ''
+      '本回答由 PandaWiki AI 自动生成，仅供参考。'
     );
-  }, [appSetting, kbDetail]);
+  }, [appSetting]);
 
   useEffect(() => {
     messagesContainerRef.current?.scrollTo({
@@ -279,24 +261,6 @@ const H5Chat = () => {
       });
     }
   }, [searchParams]);
-
-  const handleScore = async (
-    message_id: string,
-    score: number,
-    type?: string,
-    content?: string,
-  ) => {
-    const data: any = {
-      conversation_id: searchParams.get('id'),
-      message_id,
-      score,
-    };
-    if (type) data.type = type;
-    if (content) data.feedback_content = content;
-    await postShareV1ChatFeedback(data);
-    setScore(score);
-    message.success('反馈成功');
-  };
 
   const scrollToTop = () => {
     messagesContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -329,13 +293,7 @@ const H5Chat = () => {
     setLoading(true);
     if (sseClientRef.current) {
       sseClientRef.current.subscribe('', ({ type, content }) => {
-        if (type === 'message_id') {
-          setMessageId(prev => {
-            return prev + content;
-          });
-        } else if (type === 'feedback_score') {
-          setScore(+content);
-        } else if (type === 'question') {
+        if (type === 'question') {
           setQuestion(prev => {
             return prev + content;
           });
@@ -428,38 +386,6 @@ const H5Chat = () => {
                           }}
                         />
 
-                        {isFeedbackEnabled && (
-                          <>
-                            {score === 1 && (
-                              <IconDianzanXuanzhong1
-                                sx={{ cursor: 'pointer' }}
-                              />
-                            )}
-                            {score !== 1 && (
-                              <IconDianzanWeixuanzhong
-                                sx={{ cursor: 'pointer' }}
-                                onClick={() => {
-                                  if (score === 0) handleScore(message_id, 1);
-                                }}
-                              />
-                            )}
-                            {score !== -1 && (
-                              <IconDiancaiWeixuanzhong
-                                sx={{ cursor: 'pointer' }}
-                                onClick={() => {
-                                  if (score === 0) {
-                                    setOpen(true);
-                                  }
-                                }}
-                              />
-                            )}
-                            {score === -1 && (
-                              <IconADiancaiWeixuanzhong2
-                                sx={{ cursor: 'pointer' }}
-                              />
-                            )}
-                          </>
-                        )}
                       </Stack>
                     </Stack>
                   )}
@@ -469,13 +395,6 @@ const H5Chat = () => {
           )}
         </StyledMessages>
       </StyledMessagesContainer>
-      <Feedback
-        open={open}
-        onClose={() => setOpen(false)}
-        onSubmit={handleScore}
-        data={{ message_id: message_id }}
-        tags={appSetting?.feedback_type}
-      />
       {loading && <ChatLoading onClick={handleSearchAbort} />}
       <Zoom in={showScrollTop}>
         <Fab

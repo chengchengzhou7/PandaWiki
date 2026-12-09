@@ -503,7 +503,6 @@ export type ConversationListItem = {
   created_at: string;
   id: string;
   model: string;
-  feedback_info: FeedbackInfo;
   ip_address: {
     city: string;
     country: string;
@@ -522,31 +521,6 @@ export type ConversationListItem = {
       real_name?: string;
     };
   };
-};
-
-export type FeedbackListItem = {
-  node_id: string;
-  id: string;
-  created_at: string;
-  content: string;
-  node_name: string;
-  info: {
-    user_name: string;
-    remote_ip: string;
-  };
-  ip_address: {
-    ip: string;
-    country: string;
-    province: string;
-    city: string;
-  };
-  node_type: number;
-};
-
-export type FeedbackInfo = {
-  feedback_content: string;
-  feedback_type: number;
-  score: number;
 };
 
 export type ConversationDetail = {
@@ -568,7 +542,6 @@ export type ConversationDetail = {
     remote_ip: string;
     role: 'assistant' | 'user';
     total_tokens: number;
-    info: FeedbackInfo;
   }[];
   references: {
     app_id: string;
@@ -591,11 +564,6 @@ export type ChatConversationPair = {
   assistant: string;
   thinking_content: string;
   created_at: string;
-  info: {
-    feedback_content: string;
-    feedback_type: number;
-    score: number;
-  };
 };
 
 // ============================================》stat

@@ -53,7 +53,7 @@ func NewKnowledgeBaseHandler(
 	userGroup.DELETE("/delete", h.KBUserDelete)
 
 	// release
-	releaseGroup := group.Group("/release", h.auth.ValidateKBUserPerm(consts.UserKBPermissionDocManage))
+	releaseGroup := echo.Group("/api/v1/knowledge_base/release", h.auth.Authorize, h.auth.ValidateKBUserPerm(consts.UserKBPermissionDocManage))
 	releaseGroup.POST("", h.CreateKBRelease)
 	releaseGroup.GET("/list", h.GetKBReleaseList)
 
@@ -189,9 +189,9 @@ func (h *KnowledgeBaseHandler) GetKnowledgeBaseDetail(c echo.Context) error {
 		return h.NewResponseWithError(c, "failed to get knowledge base permission", err)
 	}
 
+	accessSettings := kb.AccessSettings
 	if perm != consts.UserKBPermissionFullControl {
-		kb.AccessSettings.PrivateKey = ""
-		kb.AccessSettings.PublicKey = ""
+		accessSettings = accessSettings.WithoutSecrets()
 	}
 
 	return h.NewResponseWithData(c, &domain.KnowledgeBaseDetail{
@@ -199,7 +199,7 @@ func (h *KnowledgeBaseHandler) GetKnowledgeBaseDetail(c echo.Context) error {
 		Name:           kb.Name,
 		DatasetID:      kb.DatasetID,
 		Perm:           perm,
-		AccessSettings: kb.AccessSettings,
+		AccessSettings: accessSettings,
 		CreatedAt:      kb.CreatedAt,
 		UpdatedAt:      kb.UpdatedAt,
 	})

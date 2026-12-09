@@ -4,7 +4,6 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/cloudwego/eino/schema"
 	"gorm.io/gorm"
 
 	"github.com/chaitin/panda-wiki/domain"
@@ -143,106 +142,6 @@ func (r *ConversationRepository) GetConversationCount(ctx context.Context, kbID 
 		return 0, err
 	}
 	return count, nil
-}
-
-func (r *ConversationRepository) GetConversationMessagesDetailByID(ctx context.Context, messageId string) (*domain.ConversationMessage, error) {
-	message := &domain.ConversationMessage{}
-	if err := r.db.WithContext(ctx).
-		Model(&domain.ConversationMessage{}).
-		Where("id = ?", messageId).
-		First(&message).Error; err != nil {
-		return nil, err
-	}
-	return message, nil
-}
-
-func (r *ConversationRepository) GetConversationMessagesDetailByKbID(ctx context.Context, kbId, messageId string) (*domain.ConversationMessage, error) {
-	message := &domain.ConversationMessage{}
-	if err := r.db.WithContext(ctx).
-		Model(&domain.ConversationMessage{}).
-		Where("id = ?", messageId).
-		Where("kb_id = ?", kbId).
-		First(&message).Error; err != nil {
-		return nil, err
-	}
-	return message, nil
-}
-
-// 更新反馈信息
-func (r *ConversationRepository) UpdateMessageFeedback(ctx context.Context, feedback *domain.FeedbackRequest) error {
-	// 更新字段
-	feedbackInfo := domain.FeedBackInfo{
-		Score:           feedback.Score,
-		FeedbackType:    feedback.Type,
-		FeedbackContent: feedback.FeedbackContent,
-	}
-
-	// 更新消息的反馈信息
-	if err := r.db.WithContext(ctx).Model(&domain.ConversationMessage{}).
-		Where("id = ?", feedback.MessageId).
-		Update("info", feedbackInfo).Error; err != nil {
-		return err
-	}
-	return nil
-}
-
-func (r *ConversationRepository) GetConversationFeedBackInfoByIDs(ctx context.Context, conversationIDs []string) (map[string]*domain.FeedBackInfo, error) {
-	if len(conversationIDs) == 0 {
-		return nil, nil
-	}
-
-	messages := []domain.ConversationMessage{}
-	if err := r.db.WithContext(ctx).Model(&domain.ConversationMessage{}).
-		Where("conversation_id IN (?)", conversationIDs).
-		Where("info is not null AND info->>'score' != ?", "0").
-		Where("role = ?", schema.Assistant).
-		Order("created_at ASC").
-		Select("conversation_id, info").Find(&messages).Error; err != nil {
-		r.logger.Error("GetConversationFeedBackInfoByIDs failed, error:", log.Error(err))
-		return nil, err
-	}
-	result := make(map[string]*domain.FeedBackInfo, 0)
-	for _, message := range messages {
-		result[message.ConversationID] = &message.Info
-	}
-	return result, nil
-}
-
-func (r *ConversationRepository) GetMessageFeedBackList(ctx context.Context, req *domain.MessageListReq) (int64, []*domain.ConversationMessageListItem, error) {
-	// get feedback info -> user must feedback
-	query := r.db.WithContext(ctx).Table("conversation_messages as cm").
-		Joins("JOIN conversations ON conversations.id = cm.conversation_id").
-		Where("conversations.kb_id = ?", req.KBID).
-		Where("cm.info is not null AND cm.info->>'score' != ?", "0").
-		Where("role = ?", schema.Assistant)
-
-	var count int64
-	if err := query.Count(&count).Error; err != nil {
-		return 0, nil, err
-	}
-	r.logger.Debug("GetMessageFeedBackList count", log.Int64("count", count))
-
-	query = r.db.WithContext(ctx).Table("conversation_messages as cm").
-		Joins("LEFT JOIN LATERAL (SELECT content FROM conversation_messages WHERE conversation_id = cm.conversation_id AND role = 'user' AND created_at < cm.created_at ORDER BY created_at DESC LIMIT 1) u ON true").
-		Joins("JOIN conversations ON conversations.id = cm.conversation_id").
-		Joins("JOIN apps ON cm.app_id = apps.id").
-		Where("conversations.kb_id = ?", req.KBID).
-		Where("cm.info is not null AND cm.info->>'score' != ?", "0").
-		Where("role = ?", schema.Assistant)
-
-	var messageAnswers []*domain.ConversationMessageListItem
-
-	if err := query.
-		Select("cm.id", "cm.app_id", "apps.type as app_type", "u.content as question", "cm.content as answer", "conversations.info as conversation_info", "cm.app_id", "cm.conversation_id", "cm.remote_ip", "cm.info", "cm.created_at").
-		Offset(req.Offset()).Limit(req.Limit()).Order("created_at DESC").
-		Find(&messageAnswers).Error; err != nil {
-		return 0, nil, err
-	}
-
-	if len(messageAnswers) == 0 {
-		return 0, nil, nil
-	}
-	return count, messageAnswers, nil
 }
 
 func (r *ConversationRepository) GetConversationDistributionByHour(ctx context.Context, kbID string, startHour int64) (map[domain.AppType]int64, error) {

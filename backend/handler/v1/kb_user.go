@@ -1,6 +1,9 @@
 package v1
 
 import (
+	"errors"
+	"net/http"
+
 	"github.com/labstack/echo/v4"
 
 	v1 "github.com/chaitin/panda-wiki/api/kb/v1"
@@ -61,6 +64,11 @@ func (h *KnowledgeBaseHandler) KBUserInvite(c echo.Context) error {
 	}
 
 	err := h.usecase.KBUserInvite(c.Request().Context(), req)
+	if errors.Is(err, domain.ErrChangeOwnKBPermission) {
+		return c.JSON(http.StatusForbidden, domain.PWResponse{
+			Message: "不能修改或移除自己的站点权限",
+		})
+	}
 	if err != nil {
 		return h.NewResponseWithError(c, "invite user to kb failed", err)
 	}
@@ -93,6 +101,11 @@ func (h *KnowledgeBaseHandler) KBUserUpdate(c echo.Context) error {
 	}
 
 	err := h.usecase.UpdateUserKB(c.Request().Context(), req)
+	if errors.Is(err, domain.ErrChangeOwnKBPermission) {
+		return c.JSON(http.StatusForbidden, domain.PWResponse{
+			Message: "不能修改或移除自己的站点权限",
+		})
+	}
 	if err != nil {
 		return h.NewResponseWithError(c, "update user kb permission failed", err)
 	}
@@ -122,6 +135,11 @@ func (h *KnowledgeBaseHandler) KBUserDelete(c echo.Context) error {
 	}
 
 	err := h.usecase.KBUserDelete(c.Request().Context(), req)
+	if errors.Is(err, domain.ErrChangeOwnKBPermission) {
+		return c.JSON(http.StatusForbidden, domain.PWResponse{
+			Message: "不能修改或移除自己的站点权限",
+		})
+	}
 	if err != nil {
 		return h.NewResponseWithError(c, "remove user from kb failed", err)
 	}

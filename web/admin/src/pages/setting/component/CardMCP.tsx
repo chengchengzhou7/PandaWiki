@@ -1,4 +1,4 @@
-import { DomainKnowledgeBaseDetail } from '@/request/types';
+import { DomainAppDetailResp, DomainKnowledgeBaseDetail } from '@/request/types';
 import {
   Box,
   FormControl,
@@ -14,7 +14,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { useMemo, useState, useEffect } from 'react';
 import { message } from '@ctzhian/ui';
 import { getApiV1AppDetail, putApiV1App } from '@/request/App';
-import { DomainAppDetailResp, ConstsLicenseEdition } from '@/request/types';
 
 interface CardMCPProps {
   kb: DomainKnowledgeBaseDetail;
@@ -44,21 +43,30 @@ const CardMCP = ({ kb }: CardMCPProps) => {
   const [detail, setDetail] = useState<DomainAppDetailResp | null>(null);
 
   const mcpUrl = useMemo(() => {
-    const hostRaw = kb?.access_settings?.hosts?.[0] || window.location.hostname;
-    const host = hostRaw === '*' ? window.location.hostname : hostRaw;
-    const sslPorts = kb?.access_settings?.ssl_ports || [];
-    const httpPorts = kb?.access_settings?.ports || [];
-    const isHttps = sslPorts.length > 0;
-    const protocol = isHttps ? 'https' : 'http';
-    if (!host) {
-      return `${protocol}://${window.location.hostname}${isHttps ? '' : `:${window.location.port}`}/mcp`;
+    const settings = kb.access_settings;
+    if (settings?.base_url) {
+      try {
+        const baseUrl = new URL(settings.base_url);
+        baseUrl.pathname = `${baseUrl.pathname.replace(/\/+$/, '')}/mcp`;
+        baseUrl.search = '';
+        baseUrl.hash = '';
+        return baseUrl.toString();
+      } catch {
+        // Fall back to the configured host and ports for an invalid base URL.
+      }
     }
-    if (isHttps) {
-      return `${protocol}://${host}/mcp`;
-    }
-    const port = httpPorts[0];
-    if (!port) return `${protocol}://${host}/mcp`;
-    return `${protocol}://${host}:${port}/mcp`;
+
+    const configuredHost = settings?.hosts?.[0];
+    const host =
+      configuredHost && configuredHost !== '*'
+        ? configuredHost
+        : window.location.hostname;
+    const sslPort = settings?.ssl_ports?.[0];
+    const port = sslPort || settings?.ports?.[0];
+    const protocol = sslPort ? 'https' : 'http';
+    const standardPort = sslPort ? 443 : 80;
+    const suffix = port && port !== standardPort ? `:${port}` : '';
+    return `${protocol}://${host}${suffix}/mcp`;
   }, [kb]);
 
   const onSubmit = handleSubmit(() => {
@@ -124,10 +132,6 @@ const CardMCP = ({ kb }: CardMCPProps) => {
         title='MCP 设置'
         isEdit={isEdit}
         onSubmit={onSubmit}
-        permission={[
-          ConstsLicenseEdition.LicenseEditionBusiness,
-          ConstsLicenseEdition.LicenseEditionEnterprise,
-        ]}
         more={{
           type: 'link',
           href: 'https://pandawiki.docs.baizhi.cloud/node/019aa45c-90c1-7e6f-b17a-74ab1b200153',
@@ -260,7 +264,10 @@ const CardMCP = ({ kb }: CardMCPProps) => {
                         setIsEdit(true);
                       }}
                       error={!!errors.token}
-                      helperText={errors.token?.message}
+                      helperText={
+                        errors.token?.message ??
+                        '客户端请求头填写 Authorization: Bearer <访问口令>'
+                      }
                     />
                   )}
                 />

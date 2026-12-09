@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -66,7 +67,7 @@ func (u *KnowledgeBaseUsecase) CreateKnowledgeBase(ctx context.Context, req *dom
 	}
 
 	if err := u.repo.CreateKnowledgeBase(ctx, req.MaxKB, kb); err != nil {
-		return "", err
+		return "", errors.Join(err, u.rag.DeleteKnowledgeBase(ctx, datasetID))
 	}
 
 	nav := &domain.Nav{
@@ -75,7 +76,7 @@ func (u *KnowledgeBaseUsecase) CreateKnowledgeBase(ctx context.Context, req *dom
 		KbID: kbID,
 	}
 	if err := u.navRepo.Create(ctx, nav, nil); err != nil {
-		return "", err
+		return "", errors.Join(err, u.DeleteKnowledgeBase(ctx, kbID))
 	}
 
 	return kbID, nil
@@ -93,6 +94,15 @@ func (u *KnowledgeBaseUsecase) GetKnowledgeBaseListByUserId(ctx context.Context)
 	knowledgeBases, err := u.repo.GetKnowledgeBaseListByUserId(ctx)
 	if err != nil {
 		return nil, err
+	}
+	for _, kb := range knowledgeBases {
+		perm, err := u.GetKnowledgeBasePerm(ctx, kb.ID)
+		if err != nil {
+			return nil, err
+		}
+		if perm != consts.UserKBPermissionFullControl {
+			kb.AccessSettings = kb.AccessSettings.WithoutSecrets()
+		}
 	}
 	return knowledgeBases, nil
 }
@@ -145,17 +155,18 @@ func (u *KnowledgeBaseUsecase) GetKnowledgeBasePerm(ctx context.Context, kbID st
 }
 
 func (u *KnowledgeBaseUsecase) DeleteKnowledgeBase(ctx context.Context, kbID string) error {
+	kb, err := u.repo.GetKnowledgeBaseByID(ctx, kbID)
+	if err != nil {
+		return err
+	}
 	if err := u.repo.DeleteKnowledgeBase(ctx, kbID); err != nil {
 		return err
 	}
-	// delete vector store
-	if err := u.rag.DeleteKnowledgeBase(ctx, kbID); err != nil {
-		return err
+	cacheErr := u.kbCache.DeleteKB(ctx, kbID)
+	if kb.DatasetID == "" {
+		return cacheErr
 	}
-	if err := u.kbCache.DeleteKB(ctx, kbID); err != nil {
-		return err
-	}
-	return nil
+	return errors.Join(cacheErr, u.rag.DeleteKnowledgeBase(ctx, kb.DatasetID))
 }
 
 func (u *KnowledgeBaseUsecase) CreateKBRelease(ctx context.Context, req *domain.CreateKBReleaseReq, userId string) (string, error) {
@@ -214,7 +225,29 @@ func (u *KnowledgeBaseUsecase) GetKBUserList(ctx context.Context, req v1.KBUserL
 	return users, nil
 }
 
+func (u *KnowledgeBaseUsecase) authorizeKBUserChange(ctx context.Context, kbID, userID string) error {
+	actor := domain.GetAuthInfoFromCtx(ctx)
+	if actor == nil {
+		return domain.ErrPermissionDenied
+	}
+	if actor.UserId == userID {
+		return domain.ErrChangeOwnKBPermission
+	}
+
+	perm, err := u.GetKnowledgeBasePerm(ctx, kbID)
+	if err != nil {
+		return err
+	}
+	if perm != consts.UserKBPermissionFullControl {
+		return domain.ErrPermissionDenied
+	}
+	return nil
+}
+
 func (u *KnowledgeBaseUsecase) KBUserInvite(ctx context.Context, req v1.KBUserInviteReq) error {
+	if err := u.authorizeKBUserChange(ctx, req.KBId, req.UserId); err != nil {
+		return err
+	}
 	user, err := u.userRepo.GetUser(ctx, req.UserId)
 	if err != nil {
 		return err
@@ -236,63 +269,21 @@ func (u *KnowledgeBaseUsecase) KBUserInvite(ctx context.Context, req v1.KBUserIn
 }
 
 func (u *KnowledgeBaseUsecase) UpdateUserKB(ctx context.Context, req v1.KBUserUpdateReq) error {
-	authInfo := domain.GetAuthInfoFromCtx(ctx)
-	if authInfo == nil {
-		return fmt.Errorf("authInfo not found in context")
-	}
-
-	kbUser, err := u.repo.GetKBUser(ctx, req.KBId, req.UserId)
-	if err != nil {
+	if err := u.authorizeKBUserChange(ctx, req.KBId, req.UserId); err != nil {
 		return err
 	}
-	if authInfo.IsToken {
-		if authInfo.KBId != req.KBId {
-			return fmt.Errorf("invalid knowledge base token")
-		}
-		if authInfo.Permission != consts.UserKBPermissionFullControl {
-			return fmt.Errorf("only admin can update user from knowledge base")
-		}
-	} else {
-		user, err := u.userRepo.GetUser(ctx, authInfo.UserId)
-		if err != nil {
-			return err
-		}
-		if user.Role != consts.UserRoleAdmin && kbUser.Perm != consts.UserKBPermissionFullControl {
-			return fmt.Errorf("only admin can update user from knowledge base")
-		}
+	if _, err := u.repo.GetKBUser(ctx, req.KBId, req.UserId); err != nil {
+		return err
 	}
 	return u.repo.UpdateKBUserPerm(ctx, req.KBId, req.UserId, req.Perm)
 }
 
 func (u *KnowledgeBaseUsecase) KBUserDelete(ctx context.Context, req v1.KBUserDeleteReq) error {
-	authInfo := domain.GetAuthInfoFromCtx(ctx)
-	if authInfo == nil {
-		return fmt.Errorf("authInfo not found in context")
-	}
-
-	kbUser, err := u.repo.GetKBUser(ctx, req.KBId, req.UserId)
-	if err != nil {
+	if err := u.authorizeKBUserChange(ctx, req.KBId, req.UserId); err != nil {
 		return err
 	}
-	if authInfo.IsToken {
-		if authInfo.KBId != req.KBId {
-			return fmt.Errorf("knowledge base can not delete user from knowledge base")
-		}
-		if authInfo.Permission != consts.UserKBPermissionFullControl {
-			return fmt.Errorf("only admin can delete user from knowledge base")
-		}
-	} else {
-		user, err := u.userRepo.GetUser(ctx, authInfo.UserId)
-		if err != nil {
-			return err
-		}
-		if user.Role != consts.UserRoleAdmin && kbUser.Perm != consts.UserKBPermissionFullControl {
-			return fmt.Errorf("only admin can delete user from knowledge base")
-		}
-	}
-	if err := u.repo.DeleteKBUser(ctx, req.KBId, req.UserId); err != nil {
+	if _, err := u.repo.GetKBUser(ctx, req.KBId, req.UserId); err != nil {
 		return err
 	}
-
-	return nil
+	return u.repo.DeleteKBUser(ctx, req.KBId, req.UserId)
 }

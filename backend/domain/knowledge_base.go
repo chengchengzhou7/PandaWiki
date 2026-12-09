@@ -48,6 +48,13 @@ type EnterpriseAuth struct {
 	Enabled bool `json:"enabled"`
 }
 
+func (s AccessSettings) WithoutSecrets() AccessSettings {
+	s.PublicKey = ""
+	s.PrivateKey = ""
+	s.SimpleAuth.Password = ""
+	return s
+}
+
 func (s *AccessSettings) GetAuthType() consts.AuthType {
 	if s.EnterpriseAuth.Enabled {
 		return consts.AuthTypeEnterprise

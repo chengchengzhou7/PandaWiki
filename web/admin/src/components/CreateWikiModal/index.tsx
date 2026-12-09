@@ -1,4 +1,5 @@
 import { postApiV1KnowledgeBaseRelease } from '@/request/KnowledgeBase';
+import { ConstsUserRole } from '@/request/types';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
   setIsCreateWikiModalOpen,
@@ -33,10 +34,13 @@ const steps = [
 ];
 
 const CreateWikiModal = () => {
-  const { kb_c, kb_id, kbList } = useAppSelector(state => state.config);
+  const { kb_c: open, kb_id, kbList, user } = useAppSelector(
+    state => state.config,
+  );
   const dispatch = useAppDispatch();
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  const noSites = kbList?.length === 0;
+  const skipKey = `panda_wiki_skip_setup:${user.id}`;
   const [activeStep, setActiveStep] = useState(0);
   const [nodeIds, setNodeIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -48,9 +52,10 @@ const CreateWikiModal = () => {
   const step6DecorateRef = useRef<{ onSubmit: () => Promise<void> }>(null);
 
   const onCancel = () => {
+    if (loading) return;
+    if (noSites) localStorage.setItem(skipKey, '1');
     dispatch(setKbC(false));
-    setOpen(false);
-    if (location.pathname === '/') {
+    if (kb_id && location.pathname === '/') {
       dispatch(setIsRefreshDocList(true));
     }
   };
@@ -147,22 +152,26 @@ const CreateWikiModal = () => {
   };
 
   useEffect(() => {
+    dispatch(setIsCreateWikiModalOpen(open));
     if (!open) {
-      setTimeout(() => {
+      const reset = setTimeout(() => {
         setNodeIds([]);
         setActiveStep(0);
       }, 300);
+      return () => clearTimeout(reset);
     }
-    dispatch(setIsCreateWikiModalOpen(open));
-  }, [open]);
+  }, [dispatch, open]);
 
   useEffect(() => {
-    setOpen(kb_c);
-  }, [kb_c]);
-
-  useEffect(() => {
-    if (kbList?.length === 0) setOpen(true);
-  }, [kbList]);
+    if (
+      noSites &&
+      user.role === ConstsUserRole.UserRoleAdmin &&
+      user.id &&
+      !localStorage.getItem(skipKey)
+    ) {
+      dispatch(setKbC(true));
+    }
+  }, [dispatch, noSites, skipKey, user.id, user.role]);
 
   useEffect(() => {
     if (kbList && kbList.length > 0 && activeStep === 0) setActiveStep(1);
@@ -175,9 +184,10 @@ const CreateWikiModal = () => {
       title='创建 Wiki 站点'
       width={880}
       closable={activeStep === 1 && (kbList || []).length > 0}
-      showCancel={false}
+      showCancel={noSites}
+      cancelText='稍后配置'
+      cancelButtonProps={{ disabled: loading }}
       okText={activeStep === steps.length - 1 ? '关闭' : '下一步'}
-      // cancelText='上一步'
       okButtonProps={{ loading }}
       onOk={handleNext}
       keyboard={activeStep === 1 && (kbList || []).length > 0}

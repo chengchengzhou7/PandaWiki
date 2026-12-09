@@ -72,7 +72,6 @@ export function getBasename(pathname: string): string {
   // const otherPaths = allPaths.filter(p => p !== rootPath);
 
   // // 按路由路径的段数（segment数量）降序排序，优先匹配段数更多的路径
-  // // 例如：/doc/editor/:id (3段) 应该优先于 /feedback/:tab? (2段)
   // const sortedPaths = [
   //   ...otherPaths.sort((a, b) => {
   //     const aSegments = a.split('/').filter(Boolean).length;
@@ -83,13 +82,10 @@ export function getBasename(pathname: string): string {
   // ];
 
   const sortedPaths = [
-    '/doc/editor/history/:id',
     '/doc/editor/:id',
     '/doc/editor/space',
-    '/feedback/:tab?',
     '/doc/editor',
     '/setting',
-    '/contribution',
     '/release',
     '/stat',
     '/conversation',

@@ -6,27 +6,15 @@ import { CheckCircle } from '@mui/icons-material';
 import { Box, Button, MenuItem, Select, Stack, TextField } from '@mui/material';
 import { FormItem } from '@/components/Form';
 import { Modal, message } from '@ctzhian/ui';
-import { useState, useMemo, useEffect } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useAppSelector } from '@/store';
-import { PROFESSION_VERSION_PERMISSION } from '@/constant/version';
-import { VersionCanUse } from '@/components/VersionMask';
-import { ConstsUserKBPermission, V1KBUserInviteReq } from '@/request/types';
+import { ConstsUserKBPermission } from '@/request/types';
 import { ConstsLicenseEdition } from '@/request/pro/types';
 
 type Role = 'admin' | 'user';
 
-const PERM_MAP = {
-  [ConstsUserKBPermission.UserKBPermissionFullControl]: '完全控制',
-  [ConstsUserKBPermission.UserKBPermissionDocManage]: '文档管理',
-  [ConstsUserKBPermission.UserKBPermissionDataOperate]: '数据运营',
-};
-
 const VERSION_MAP = {
-  [ConstsLicenseEdition.LicenseEditionFree]: {
-    message: '开源版只支持 1 个管理员',
-    max: 1,
-  },
   [ConstsLicenseEdition.LicenseEditionProfession]: {
     message: '专业版最多支持 20 个管理员',
     max: 20,
@@ -57,25 +45,17 @@ const MemberAdd = ({
     formState: { errors },
     reset,
     watch,
-    setValue,
   } = useForm({
     defaultValues: {
       account: '',
       role: 'user' as Role,
       kb_id: '',
-      perm: '' as V1KBUserInviteReq['perm'],
     },
   });
 
   const account = watch('account');
   const watchRole = watch('role');
   const watchKbId = watch('kb_id');
-
-  useEffect(() => {
-    if (watchKbId) {
-      setValue('perm', ConstsUserKBPermission.UserKBPermissionFullControl);
-    }
-  }, [watchKbId]);
 
   const copyUserInfo = ({
     account,
@@ -90,39 +70,41 @@ const MemberAdd = ({
     });
   };
 
-  const onSubmit = handleSubmit(data => {
+  const onSubmit = handleSubmit(async data => {
     setLoading(true);
-    const password = generatePassword();
-    const onSuccess = () => {
+    try {
+      const password = generatePassword();
+      const { id } = await postApiV1UserCreate({
+        account: data.account,
+        password,
+        role: data.role,
+      });
+
+      if (data.kb_id && data.role === 'user') {
+        try {
+          if (!id) throw new Error('Missing user ID');
+          await postApiV1KnowledgeBaseUserInvite({
+            kb_id: data.kb_id,
+            user_id: id,
+            perm: ConstsUserKBPermission.UserKBPermissionFullControl,
+          });
+          if (location.pathname.startsWith('/setting')) {
+            refreshAdminRequest();
+          }
+        } catch {
+          message.error('账号已创建。知识库授权失败，请在访问控制中重新授权。');
+        }
+      }
+
       setPassword(password);
       setAddMember(false);
       refresh();
-    };
-    postApiV1UserCreate({ account: data.account, password, role: data.role })
-      .then(res => {
-        if (data.kb_id && data.role === 'user') {
-          postApiV1KnowledgeBaseUserInvite({
-            kb_id: data.kb_id,
-            // @ts-expect-error 类型错误
-            user_id: res.id,
-            perm: data.perm,
-          }).then(() => {
-            onSuccess();
-            if (location.pathname.startsWith('/setting')) {
-              refreshAdminRequest();
-            }
-          });
-        }
-        onSuccess();
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    } catch {
+      // The request client already reports API errors.
+    } finally {
+      setLoading(false);
+    }
   });
-
-  const isPro = useMemo(() => {
-    return PROFESSION_VERSION_PERMISSION.includes(license.edition!);
-  }, [license.edition]);
 
   return (
     <>
@@ -249,61 +231,11 @@ const MemberAdd = ({
                 )}
               />
             </FormItem>
-            <FormItem label='权限' sx={{ mt: 2 }}>
-              <Controller
-                control={control}
-                name='perm'
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    fullWidth
-                    displayEmpty
-                    sx={{ height: 52 }}
-                    MenuProps={{
-                      sx: {
-                        '.Mui-disabled': {
-                          opacity: '1 !important',
-                          color: 'text.disabled',
-                        },
-                      },
-                    }}
-                    renderValue={(value: V1KBUserInviteReq['perm']) => {
-                      return value ? (
-                        PERM_MAP[value]
-                      ) : (
-                        <Box sx={{ color: '#9e9fa3' }}>请选择</Box>
-                      );
-                    }}
-                  >
-                    <MenuItem
-                      value={ConstsUserKBPermission.UserKBPermissionFullControl}
-                    >
-                      完全控制
-                    </MenuItem>
-
-                    <MenuItem
-                      value={ConstsUserKBPermission.UserKBPermissionDocManage}
-                      disabled={!isPro}
-                    >
-                      文档管理{' '}
-                      <VersionCanUse
-                        permission={PROFESSION_VERSION_PERMISSION}
-                      />
-                    </MenuItem>
-
-                    <MenuItem
-                      value={ConstsUserKBPermission.UserKBPermissionDataOperate}
-                      disabled={!isPro}
-                    >
-                      数据运营{' '}
-                      <VersionCanUse
-                        permission={PROFESSION_VERSION_PERMISSION}
-                      />
-                    </MenuItem>
-                  </Select>
-                )}
-              />
-            </FormItem>
+            {watchKbId && (
+              <Box sx={{ mt: 2 }}>
+                该账号将获得所选知识库的完全控制权限。
+              </Box>
+            )}
           </>
         )}
       </Modal>

@@ -2,12 +2,10 @@
 import aiLoading from '@/assets/images/ai-loading.gif';
 import Logo from '@/assets/images/logo.png';
 import { ChunkResultItem } from '@/assets/type';
-import Feedback from '@/components/feedback';
 import { IconCopy } from '@/components/icons';
 import MarkDown2 from '@/components/markdown2';
 import { useBasePath, useSmartScroll } from '@/hooks';
 import { useStore } from '@/provider';
-import { postShareV1ChatFeedback } from '@/request/ShareChat';
 import { getShareV1ConversationDetail } from '@/request/ShareConversation';
 import { postShareV1CommonFileUpload } from '@/request/ShareFile';
 import { copyText } from '@/utils';
@@ -25,10 +23,6 @@ import {
   useTheme,
 } from '@mui/material';
 import {
-  IconADiancaiWeixuanzhong2,
-  IconDiancaiWeixuanzhong,
-  IconDianzanWeixuanzhong,
-  IconDianzanXuanzhong1,
   IconFasong,
   IconTupian,
   IconXinduihua,
@@ -78,9 +72,7 @@ export interface ConversationItem {
   image_paths: string[];
   q: string;
   a: string;
-  score: number;
   update_time: string;
-  message_id: string;
   source: 'history' | 'chat';
   chunk_result: ChunkResultItem[];
   result_expend: boolean;
@@ -138,7 +130,6 @@ const AiQaContent: React.FC<{
     chunk_result: ChunkResultItem;
   }> | null>(null);
   const { palette } = useTheme();
-  const messageIdRef = useRef('');
   const lastResultExpendRef = useRef(false);
   const [fullAnswer, setFullAnswer] = useState<string>('');
   const [conversation, setConversation] = useState<ConversationItem[]>([]);
@@ -147,9 +138,6 @@ const AiQaContent: React.FC<{
   const [nonce, setNonce] = useState('');
   const [conversationId, setConversationId] = useState('');
   const [input, setInput] = useState('');
-  const [open, setOpen] = useState(false);
-  const [conversationItem, setConversationItem] =
-    useState<ConversationItem | null>(null);
   const [uploadedImages, setUploadedImages] = useState<
     Array<{
       id: string;
@@ -447,8 +435,6 @@ const AiQaContent: React.FC<{
         ({ type, content, chunk_result }) => {
           if (type === 'conversation_id') {
             setConversationId(prev => prev + content);
-          } else if (type === 'message_id') {
-            messageIdRef.current += content;
           } else if (type === 'nonce') {
             setNonce(prev => prev + content);
           } else if (type === 'error') {
@@ -477,7 +463,6 @@ const AiQaContent: React.FC<{
                 lastConversation.update_time = dayjs().format(
                   'YYYY-MM-DD HH:mm:ss',
                 );
-                lastConversation.message_id = messageIdRef.current;
                 lastConversation.source = 'chat';
               }
               return newConversation;
@@ -555,8 +540,6 @@ const AiQaContent: React.FC<{
       image_paths: uploadedImages.map(img => img.url),
       q,
       a: '',
-      score: 0,
-      message_id: '',
       update_time: '',
       source: 'chat',
       chunk_result: [],
@@ -565,7 +548,6 @@ const AiQaContent: React.FC<{
       thinking_expend: true,
       id: uuidv4(),
     });
-    messageIdRef.current = '';
     setConversation(newConversation);
     setFullAnswer('');
     setTimeout(() => {
@@ -582,32 +564,6 @@ const AiQaContent: React.FC<{
   };
 
   const { mobile = false, kbDetail, qaModalOpen } = useStore();
-
-  const isFeedbackEnabled =
-    // @ts-ignore
-    kbDetail?.settings?.ai_feedback_settings?.is_enabled ?? true;
-
-  const handleScore = async (
-    message_id: string,
-    score: number,
-    type?: string,
-    content?: string,
-  ) => {
-    const data: any = {
-      conversation_id: conversationId,
-      message_id,
-      score,
-    };
-    if (type) data.type = type;
-    if (content) data.feedback_content = content;
-    await postShareV1ChatFeedback(data);
-    message.success('反馈成功');
-    setConversation(
-      conversation.map(item => {
-        return item.message_id === message_id ? { ...item, score } : item;
-      }),
-    );
-  };
 
   useEffect(() => {
     sseClientRef.current = new SSEClient({
@@ -637,7 +593,6 @@ const AiQaContent: React.FC<{
             lastConversation.update_time = dayjs().format(
               'YYYY-MM-DD HH:mm:ss',
             );
-            lastConversation.message_id = messageIdRef.current;
           }
           return newConversation;
         });
@@ -701,8 +656,6 @@ const AiQaContent: React.FC<{
                   handleThinkingContent(message.content || '');
                 current.a = answerContent;
                 current.update_time = message.created_at;
-                current.score = 0;
-                current.message_id = '';
                 current.thinking_content = thinkingContent;
                 current.source = 'history';
                 current.id = uuidv4();
@@ -719,9 +672,7 @@ const AiQaContent: React.FC<{
               image_paths: current.image_paths || [],
               q: current.q || '',
               a: '',
-              score: 0,
               update_time: '',
-              message_id: '',
               source: 'history',
               chunk_result: [],
               thinking_content: '',
@@ -1016,41 +967,9 @@ const AiQaContent: React.FC<{
                         }}
                       />
 
-                      {isFeedbackEnabled && item.source === 'chat' && (
-                        <>
-                          {item.score === 1 && (
-                            <IconDianzanXuanzhong1 sx={{ cursor: 'pointer' }} />
-                          )}
-                          {item.score !== 1 && (
-                            <IconDianzanWeixuanzhong
-                              sx={{ cursor: 'pointer' }}
-                              onClick={() => {
-                                if (item.score === 0)
-                                  handleScore(item.message_id, 1);
-                              }}
-                            />
-                          )}
-                          {item.score !== -1 && (
-                            <IconDiancaiWeixuanzhong
-                              sx={{ cursor: 'pointer' }}
-                              onClick={() => {
-                                if (item.score === 0) {
-                                  setConversationItem(item);
-                                  setOpen(true);
-                                }
-                              }}
-                            />
-                          )}
-                          {item.score === -1 && (
-                            <IconADiancaiWeixuanzhong2
-                              sx={{ cursor: 'pointer' }}
-                            />
-                          )}
-                        </>
-                      )}
                     </Stack>
                     <Box>
-                      {kbDetail?.settings?.disclaimer_settings?.content}
+                      本回答由 PandaWiki AI 自动生成，仅供参考。
                     </Box>
                   </StyledActionStack>
                 )}
@@ -1225,12 +1144,6 @@ const AiQaContent: React.FC<{
           </StyledFuzzySuggestionsStack>
         )}
 
-      <Feedback
-        open={open}
-        onClose={() => setOpen(false)}
-        onSubmit={handleScore}
-        data={conversationItem}
-      />
     </StyledMainContainer>
   );
 };

@@ -18,7 +18,7 @@ type KBUserListItemResp struct {
 type KBUserInviteReq struct {
 	KBId   string                  `json:"kb_id" validate:"required"`
 	UserId string                  `json:"user_id" validate:"required"`
-	Perm   consts.UserKBPermission `json:"perm" validate:"required,oneof=full_control doc_manage data_operate"`
+	Perm   consts.UserKBPermission `json:"perm" validate:"required,oneof=full_control"`
 }
 
 type KBUserInviteResp struct {
@@ -27,7 +27,7 @@ type KBUserInviteResp struct {
 type KBUserUpdateReq struct {
 	KBId   string                  `json:"kb_id" validate:"required"`
 	UserId string                  `json:"user_id" validate:"required"`
-	Perm   consts.UserKBPermission `json:"perm" validate:"required,oneof=full_control doc_manage data_operate"`
+	Perm   consts.UserKBPermission `json:"perm" validate:"required,oneof=full_control"`
 }
 
 type KBUserUpdateResp struct {

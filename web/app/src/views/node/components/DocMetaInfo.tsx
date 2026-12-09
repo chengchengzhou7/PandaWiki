@@ -1,23 +1,19 @@
 'use client';
 
-import { ConstsCopySetting, V1ShareNodeDetailResp } from '@/request/types';
+import { V1ShareNodeDetailResp } from '@/request/types';
 import { Box, IconButton, Stack, Tooltip } from '@mui/material';
 import { IconFuzhi, IconWenjian, IconWenjianjia } from '@panda-wiki/icons';
 import dayjs from 'dayjs';
-import type { UseTiptapReturn } from '@ctzhian/tiptap';
-import { copyText } from '@/utils';
 
 interface DocMetaInfoProps {
   info: V1ShareNodeDetailResp;
   characterCount?: number;
-  kbDetailCopySetting?: string;
   onCopyDocMd: () => void;
 }
 
 const DocMetaInfo = ({
   info,
   characterCount,
-  kbDetailCopySetting,
   onCopyDocMd,
 }: DocMetaInfoProps) => (
   <>
@@ -86,14 +82,13 @@ const DocMetaInfo = ({
           </>
         )}
       </Stack>
-      {info?.type === 2 &&
-        kbDetailCopySetting !== ConstsCopySetting.CopySettingDisabled && (
-          <Tooltip title='复制 MarkDown 格式' arrow placement='top'>
-            <IconButton size='small' onClick={onCopyDocMd}>
-              <IconFuzhi sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Tooltip>
-        )}
+      {info?.type === 2 && (
+        <Tooltip title='复制 MarkDown 格式' arrow placement='top'>
+          <IconButton size='small' onClick={onCopyDocMd}>
+            <IconFuzhi sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+      )}
     </Stack>
   </>
 );

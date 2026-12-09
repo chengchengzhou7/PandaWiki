@@ -12,6 +12,8 @@ var ErrNodeParentIDInIDs = errors.New("node.parent_id in ids, can't delete")
 
 var ErrPermissionDenied = errors.New("permission denied")
 
+var ErrChangeOwnKBPermission = errors.New("cannot change own knowledge base permissions")
+
 var ErrInternalServerError = errors.New("internal server error")
 
 var ErrMaxNodeLimitReached = errors.New("max node limit reached")

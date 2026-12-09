@@ -26,7 +26,7 @@ type NodeHandler struct {
 
 func NewNodeHandler(
 	baseHandler *handler.BaseHandler,
-	echo *echo.Echo,
+	e *echo.Echo,
 	usecase *usecase.NodeUsecase,
 	auth middleware.AuthMiddleware,
 	logger *log.Logger,
@@ -38,14 +38,15 @@ func NewNodeHandler(
 		auth:        auth,
 	}
 
-	group := echo.Group("/api/v1/node", h.auth.Authorize, h.auth.ValidateKBUserPerm(consts.UserKBPermissionDocManage))
+	docPermission := h.auth.ValidateKBUserPerm(consts.UserKBPermissionDocManage)
+	group := e.Group("/api/v1/node", h.auth.Authorize, docPermission)
 	group.GET("/list", h.GetNodeList)
 	group.GET("/list/group/nav", h.NodeListGroupNav)
 	group.GET("/stats", h.NodeStats)
-
 	group.POST("", h.CreateNode)
 	group.GET("/detail", h.GetNodeDetail)
 	group.PUT("/detail", h.UpdateNodeDetail)
+
 	group.POST("/summary", h.SummaryNode)
 	group.POST("/summary/stream", h.SummaryNodeStream)
 

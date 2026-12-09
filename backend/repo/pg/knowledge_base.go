@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
@@ -109,7 +110,7 @@ func (r *KnowledgeBaseRepository) SyncKBAccessSettingsToCaddy(ctx context.Contex
 			trustProxies = append(trustProxies, kb.AccessSettings.TrustedProxies...)
 		}
 		server := map[string]any{
-			"listen": []string{port},
+			"listen": []string{net.JoinHostPort(r.config.CaddyBindHost, strings.TrimPrefix(port, ":"))},
 			"routes": []map[string]any{},
 		}
 		if len(trustProxies) != 0 {
@@ -338,11 +339,11 @@ func (r *KnowledgeBaseRepository) CreateKnowledgeBase(ctx context.Context, maxKB
 	if authInfo == nil {
 		return fmt.Errorf("authInfo not found in context")
 	}
-	if authInfo.IsToken {
-		return fmt.Errorf("this api not support token call")
-	}
 
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockKnowledgeBaseRouting(tx); err != nil {
+			return err
+		}
 		if err := tx.Create(kb).Error; err != nil {
 			return err
 		}
@@ -353,25 +354,12 @@ func (r *KnowledgeBaseRepository) CreateKnowledgeBase(ctx context.Context, maxKB
 			Find(&kbs).Error; err != nil {
 			return err
 		}
-		if len(kbs) > maxKB {
+		if maxKB != domain.UnlimitedKnowledgeBases && len(kbs) > maxKB {
 			return errors.New("kb is too many")
 		}
 
 		if err := r.checkUniquePortHost(kbs); err != nil {
 			return err
-		}
-		if err := r.SyncKBAccessSettingsToCaddy(ctx, kbs); err != nil {
-			r.logger.Error("failed to sync kb access settings to caddy", "error", err)
-			return err
-		}
-		type AppBtn struct {
-			ID       string `json:"id"`
-			Icon     string `json:"icon"`
-			ShowIcon bool   `json:"showIcon"`
-			Target   string `json:"target"`
-			Text     string `json:"text"`
-			URL      string `json:"url"`
-			Variant  string `json:"variant"`
 		}
 		if err := tx.Create(&domain.App{
 			ID:   uuid.New().String(),
@@ -384,26 +372,6 @@ func (r *KnowledgeBaseRepository) CreateKnowledgeBase(ctx context.Context, maxKB
 				Keyword:    kb.Name,
 				Icon:       domain.DefaultPandaWikiIconB64,
 				WelcomeStr: fmt.Sprintf("欢迎使用%s", kb.Name),
-				Btns: []any{
-					AppBtn{
-						ID:       uuid.New().String(),
-						Icon:     domain.DefaultGitHubIconB64,
-						ShowIcon: true,
-						Target:   "_blank",
-						Text:     "GitHub",
-						URL:      "https://ly.safepoint.cloud/XEyeWqL",
-						Variant:  "contained",
-					},
-					AppBtn{
-						ID:       uuid.New().String(),
-						Icon:     "",
-						ShowIcon: false,
-						Target:   "_blank",
-						Text:     "PandaWiki",
-						URL:      "https://pandawiki.docs.baizhi.cloud",
-						Variant:  "outlined",
-					},
-				},
 			},
 		}).Error; err != nil {
 			return err
@@ -418,17 +386,25 @@ func (r *KnowledgeBaseRepository) CreateKnowledgeBase(ctx context.Context, maxKB
 
 		// 非管理员用户需要user到kb创建映射关系
 		if user.Role != consts.UserRoleAdmin {
-			if err := r.CreateKBUser(ctx, &domain.KBUsers{
+			if err := tx.Create(&domain.KBUsers{
 				KBId:   kb.ID,
 				UserId: authInfo.UserId,
 				Perm:   consts.UserKBPermissionFullControl,
-			}); err != nil {
+			}).Error; err != nil {
 				return err
 			}
 		}
 
+		if err := r.SyncKBAccessSettingsToCaddy(ctx, kbs); err != nil {
+			return fmt.Errorf("failed to sync kb access settings to caddy: %w", err)
+		}
 		return nil
 	})
+}
+
+func lockKnowledgeBaseRouting(tx *gorm.DB) error {
+	// Serialize updates that replace Caddy's routing configuration for all sites.
+	return tx.Exec("LOCK TABLE knowledge_bases IN SHARE ROW EXCLUSIVE MODE").Error
 }
 
 func (r *KnowledgeBaseRepository) checkUniquePortHost(kbList []*domain.KnowledgeBaseListItem) error {
@@ -488,46 +464,36 @@ func (r *KnowledgeBaseRepository) GetKnowledgeBaseListByUserId(ctx context.Conte
 		return nil, fmt.Errorf("authInfo not found in context")
 	}
 
-	if authInfo.IsToken {
+	var user domain.User
+	err := r.db.WithContext(ctx).
+		Where("id = ?", authInfo.UserId).
+		First(&user).Error
+	if err != nil {
+		return nil, err
+	}
+
+	if user.Role == consts.UserRoleAdmin {
 		if err := r.db.WithContext(ctx).
 			Model(&domain.KnowledgeBase{}).
-			Where("id = ?", authInfo.KBId).
 			Order("created_at ASC").
 			Find(&kbs).Error; err != nil {
 			return nil, err
 		}
 	} else {
-		var user domain.User
-		err := r.db.WithContext(ctx).
-			Where("id = ?", authInfo.UserId).
-			First(&user).Error
-		if err != nil {
+		var kbIDs []string
+		if err := r.db.WithContext(ctx).
+			Table("kb_users").
+			Where("user_id = ?", authInfo.UserId).
+			Pluck("kb_id", &kbIDs).Error; err != nil {
 			return nil, err
 		}
-
-		if user.Role == consts.UserRoleAdmin {
+		if len(kbIDs) > 0 {
 			if err := r.db.WithContext(ctx).
 				Model(&domain.KnowledgeBase{}).
+				Where("id IN ?", kbIDs).
 				Order("created_at ASC").
 				Find(&kbs).Error; err != nil {
 				return nil, err
-			}
-		} else {
-			var kbIDs []string
-			if err := r.db.WithContext(ctx).
-				Table("kb_users").
-				Where("user_id = ?", authInfo.UserId).
-				Pluck("kb_id", &kbIDs).Error; err != nil {
-				return nil, err
-			}
-			if len(kbIDs) > 0 {
-				if err := r.db.WithContext(ctx).
-					Model(&domain.KnowledgeBase{}).
-					Where("id IN ?", kbIDs).
-					Order("created_at ASC").
-					Find(&kbs).Error; err != nil {
-					return nil, err
-				}
 			}
 		}
 	}
@@ -558,6 +524,9 @@ func (r *KnowledgeBaseRepository) UpdateKnowledgeBase(ctx context.Context, req *
 	}
 
 	if err = r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockKnowledgeBaseRouting(tx); err != nil {
+			return err
+		}
 		if err := tx.Model(&domain.KnowledgeBase{}).Where("id = ?", req.ID).Updates(updateMap).Error; err != nil {
 			return err
 		}
@@ -601,10 +570,19 @@ func (r *KnowledgeBaseRepository) GetKnowledgeBaseByID(ctx context.Context, kbID
 
 func (r *KnowledgeBaseRepository) DeleteKnowledgeBase(ctx context.Context, kbID string) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockKnowledgeBaseRouting(tx); err != nil {
+			return err
+		}
 		if err := tx.Where("kb_id = ?", kbID).Delete(&domain.Node{}).Error; err != nil {
 			return err
 		}
 		if err := tx.Where("kb_id = ?", kbID).Delete(&domain.App{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("kb_id = ?", kbID).Delete(&domain.Nav{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("kb_id = ?", kbID).Delete(&domain.AuthConfig{}).Error; err != nil {
 			return err
 		}
 		if err := tx.Where("id = ?", kbID).Delete(&domain.KnowledgeBase{}).Error; err != nil {
@@ -816,27 +794,19 @@ func (r *KnowledgeBaseRepository) GetKBPermByUserId(ctx context.Context, kbId st
 		perm consts.UserKBPermission
 	)
 
-	if authInfo.IsToken {
-		if authInfo.KBId != kbId {
-			return "", errors.New("token kb permission denied")
-		}
-
-		return authInfo.Permission, nil
-	} else {
-		if err := r.db.WithContext(ctx).Model(&domain.User{}).Where("id = ?", authInfo.UserId).First(&user).Error; err != nil {
-			return perm, err
-		}
-		if user.Role == consts.UserRoleAdmin {
-			return consts.UserKBPermissionFullControl, nil
-		}
-		kbUser, err := r.GetKBUser(ctx, kbId, authInfo.UserId)
-		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return consts.UserKBPermissionNull, nil
-			}
-			return perm, err
-		}
-
-		return kbUser.Perm, nil
+	if err := r.db.WithContext(ctx).Model(&domain.User{}).Where("id = ?", authInfo.UserId).First(&user).Error; err != nil {
+		return perm, err
 	}
+	if user.Role == consts.UserRoleAdmin {
+		return consts.UserKBPermissionFullControl, nil
+	}
+	kbUser, err := r.GetKBUser(ctx, kbId, authInfo.UserId)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return consts.UserKBPermissionNull, nil
+		}
+		return perm, err
+	}
+
+	return kbUser.Perm, nil
 }

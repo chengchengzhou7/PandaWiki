@@ -59,13 +59,18 @@ func (r *UserRepository) CreateUser(ctx context.Context, user *domain.User, edit
 		return fmt.Errorf("failed to hash password: %w", err)
 	}
 	user.Password = string(hashedPassword)
+	maxAdmin := domain.GetBaseEditionLimitation(ctx).MaxAdmin
+	if maxAdmin == domain.UnlimitedAdmins {
+		return r.db.WithContext(ctx).Create(user).Error
+	}
+
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var count int64
 		if err := tx.Model(&domain.User{}).Count(&count).Error; err != nil {
 			return err
 		}
-		if count >= domain.GetBaseEditionLimitation(ctx).MaxAdmin {
-			return fmt.Errorf("exceed max admin limit, current count: %d, max limit: %d", count, domain.GetBaseEditionLimitation(ctx).MaxAdmin)
+		if count >= maxAdmin {
+			return fmt.Errorf("exceed max admin limit, current count: %d, max limit: %d", count, maxAdmin)
 		}
 
 		if err := tx.Create(user).Error; err != nil {

@@ -69,12 +69,9 @@ func (h *AppHandler) GetAppDetail(c echo.Context) error {
 		return h.NewResponseWithError(c, "invalid app type", err)
 	}
 	ctx := c.Request().Context()
-	app, err := h.usecase.GetAppDetailByKBIDAndAppType(ctx, kbID, domain.AppType(appTypeInt))
+	app, err := h.usecase.GetAdminAppDetail(ctx, kbID, domain.AppType(appTypeInt))
 	if err != nil {
 		return h.NewResponseWithError(c, "get app detail failed", err)
-	}
-	if authInfo := domain.GetAuthInfoFromCtx(ctx); authInfo != nil && authInfo.Permission == consts.UserKBPermissionDocManage {
-		app = h.usecase.SanitizeAppDetailForDocManage(app)
 	}
 	return h.NewResponseWithData(c, app)
 }
@@ -104,7 +101,7 @@ func (h *AppHandler) UpdateApp(c echo.Context) error {
 
 	ctx := c.Request().Context()
 	if err := h.usecase.ValidateUpdateApp(ctx, id, &appRequest); err != nil {
-		h.logger.Error("UpdateApp", log.Any("req:", appRequest.Settings), log.Any("err:", err))
+		h.logger.Error("UpdateApp", log.String("app_id", id), log.Error(err))
 		return h.NewResponseWithErrCode(c, domain.ErrCodePermissionDenied)
 	}
 

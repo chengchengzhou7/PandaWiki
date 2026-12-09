@@ -9,14 +9,12 @@ interface AdjacentDocNavProps {
   prev?: ITreeItem;
   next?: ITreeItem;
   basePath: string;
-  hasCommentSection?: boolean;
 }
 
 const AdjacentDocNav = ({
   prev,
   next,
   basePath,
-  hasCommentSection = false,
 }: AdjacentDocNavProps) => {
   if (!prev && !next) return null;
 
@@ -27,7 +25,7 @@ const AdjacentDocNav = ({
       alignItems='center'
       sx={{
         mt: 4,
-        mb: hasCommentSection ? 0 : 2,
+        mb: 2,
         gap: 2,
       }}
     >

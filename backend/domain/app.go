@@ -148,39 +148,26 @@ type AppSettings struct {
 	FooterSettings FooterSettings `json:"footer_settings"`
 	// Widget bot settings
 	WidgetBotSettings WidgetBotSettings `json:"widget_bot_settings"`
-	// webapp comment settings
-	WebAppCommentSettings WebAppCommentSettings `json:"web_app_comment_settings"`
-	// document feedback
-	DocumentFeedBackIsEnabled *bool `json:"document_feedback_is_enabled,omitempty"`
-	// AI feedback
-	AIFeedbackSettings AIFeedbackSettings `json:"ai_feedback_settings"`
 	// WebAppCustomStyle
 	WebAppCustomSettings WebAppCustomSettings `json:"web_app_custom_style"`
 	// OpenAI API Bot settings
 	OpenAIAPIBotSettings OpenAIAPIBotSettings `json:"openai_api_bot_settings"`
-	// Disclaimer Settings
-	DisclaimerSettings DisclaimerSettings `json:"disclaimer_settings"`
 	// WebAppLandingConfigs
 	WebAppLandingConfigs []WebAppLandingConfig `json:"web_app_landing_configs,omitempty"`
 	WebAppLandingTheme   WebAppLandingTheme    `json:"web_app_landing_theme"`
 
-	WatermarkContent    string                  `json:"watermark_content"`
-	WatermarkSetting    consts.WatermarkSetting `json:"watermark_setting" validate:"omitempty,oneof='' hidden visible"`
-	CopySetting         consts.CopySetting      `json:"copy_setting" validate:"omitempty,oneof='' append disabled"`
-	ContributeSettings  ContributeSettings      `json:"contribute_settings"`
-	HomePageSetting     consts.HomePageSetting  `json:"home_page_setting"`
-	ConversationSetting ConversationSetting     `json:"conversation_setting"`
+	ContributeSettings  ContributeSettings     `json:"contribute_settings"`
+	HomePageSetting     consts.HomePageSetting `json:"home_page_setting"`
+	ConversationSetting ConversationSetting    `json:"conversation_setting"`
 	// MCP Server Settings
 	MCPServerSettings MCPServerSettings `json:"mcp_server_settings,omitempty"`
 	StatsSetting      StatsSetting      `json:"stats_setting"`
 }
 
 type WeChatAppAdvancedSetting struct {
-	TextResponseEnable bool     `json:"text_response_enable,omitempty"`
-	FeedbackEnable     bool     `json:"feedback_enable,omitempty"`
-	FeedbackType       []string `json:"feedback_type,omitempty"`
-	DisclaimerContent  string   `json:"disclaimer_content,omitempty"`
-	Prompt             string   `json:"prompt,omitempty"`
+	TextResponseEnable bool   `json:"text_response_enable,omitempty"`
+	DisclaimerContent  string `json:"disclaimer_content,omitempty"`
+	Prompt             string `json:"prompt,omitempty"`
 }
 
 type StatsSetting struct {
@@ -379,10 +366,6 @@ type WecomAIBotSettings struct {
 	EncodingAESKey string `json:"encodingaeskey,omitempty"`
 }
 
-type DisclaimerSettings struct {
-	Content *string `json:"content"`
-}
-
 type ContributeSettings struct {
 	IsEnable bool `json:"is_enable"`
 }
@@ -406,16 +389,6 @@ type SocialMediaAccount struct {
 	Link    string `json:"link"`
 	Icon    string `json:"icon"`
 	Phone   string `json:"phone"`
-}
-
-type WebAppCommentSettings struct {
-	IsEnable         bool `json:"is_enable"`
-	ModerationEnable bool `json:"moderation_enable"`
-}
-
-type AIFeedbackSettings struct {
-	AIFeedbackIsEnabled *bool    `json:"is_enabled"`
-	AIFeedbackType      []string `json:"ai_feedback_type"`
 }
 
 type ThemeAndStyle struct {
@@ -557,24 +530,13 @@ type AppSettingsResp struct {
 	FooterSettings FooterSettings `json:"footer_settings"`
 	// WidgetBot
 	WidgetBotSettings WidgetBotSettings `json:"widget_bot_settings"`
-	// webapp comment settings
-	WebAppCommentSettings WebAppCommentSettings `json:"web_app_comment_settings"`
-	// document feedback
-	DocumentFeedBackIsEnabled *bool `json:"document_feedback_is_enabled,omitempty"`
-	// AI feedback
-	AIFeedbackSettings AIFeedbackSettings `json:"ai_feedback_settings"`
 	// WebAppCustomStyle
 	WebAppCustomSettings WebAppCustomSettings `json:"web_app_custom_style"`
 
-	WatermarkContent   string                  `json:"watermark_content"`
-	WatermarkSetting   consts.WatermarkSetting `json:"watermark_setting"`
-	CopySetting        consts.CopySetting      `json:"copy_setting"`
-	ContributeSettings ContributeSettings      `json:"contribute_settings"`
+	ContributeSettings ContributeSettings `json:"contribute_settings"`
 
 	// OpenAI API settings
 	OpenAIAPIBotSettings OpenAIAPIBotSettings `json:"openai_api_bot_settings"`
-	// Disclaimer Settings
-	DisclaimerSettings DisclaimerSettings `json:"disclaimer_settings"`
 	// WebApp Landing Settings
 	WebAppLandingConfigs []WebAppLandingConfigResp `json:"web_app_landing_configs,omitempty"`
 	WebAppLandingTheme   WebAppLandingTheme        `json:"web_app_landing_theme"`

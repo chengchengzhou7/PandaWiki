@@ -10,13 +10,6 @@
  * ---------------------------------------------------------------
  */
 
-/** @format int32 */
-export enum DomainCommentStatus {
-  CommentStatusReject = -1,
-  CommentStatusPending = 0,
-  CommentStatusAccepted = 1,
-}
-
 export enum ConstsUserKBPermission {
   /** 无权限 */
   UserKBPermissionNull = "",
@@ -63,95 +56,11 @@ export enum ConstsLicenseEdition {
   LicenseEditionBusiness = 3,
 }
 
-export enum ConstsContributeType {
-  ContributeTypeAdd = "add",
-  ContributeTypeEdit = "edit",
-}
-
-export enum ConstsContributeStatus {
-  ContributeStatusPending = "pending",
-  ContributeStatusApproved = "approved",
-  ContributeStatusRejected = "rejected",
-}
-
-export interface DomainCommentModerateListReq {
-  ids: string[];
-  status: DomainCommentStatus;
-}
-
-export interface DomainDocumentFeedbackInfo {
-  /** user */
-  auth_user_id?: number;
-  /** avatar */
-  avatar?: string;
-  email?: string;
-  /** ip */
-  remote_ip?: string;
-  screen_shot?: string;
-  user_name?: string;
-}
-
-export interface DomainDocumentFeedbackListItem {
-  content?: string;
-  correction_suggestion?: string;
-  created_at?: string;
-  id?: string;
-  info?: DomainDocumentFeedbackInfo;
-  ip_address?: DomainIPAddress;
-  kb_id?: string;
-  node_id?: string;
-  node_name?: string;
-  user_id?: string;
-}
-
-export interface DomainGetNodeReleaseDetailResp {
-  content?: string;
-  creator_account?: string;
-  creator_id?: string;
-  editor_account?: string;
-  editor_id?: string;
-  meta?: DomainNodeMeta;
-  name?: string;
-  node_id?: string;
-  publisher_account?: string;
-  publisher_id?: string;
-}
-
-export interface DomainIPAddress {
-  city?: string;
-  country?: string;
-  ip?: string;
-  province?: string;
-}
-
 export interface DomainLicenseResp {
   edition?: ConstsLicenseEdition;
   expired_at?: number;
   started_at?: number;
   state?: number;
-}
-
-export interface DomainNodeMeta {
-  content_type?: string;
-  emoji?: string;
-  summary?: string;
-}
-
-export interface DomainNodeReleaseListItem {
-  creator_account?: string;
-  creator_id?: string;
-  editor_account?: string;
-  editor_id?: string;
-  id?: string;
-  meta?: DomainNodeMeta;
-  name?: string;
-  node_id?: string;
-  publisher_account?: string;
-  publisher_id?: string;
-  release_id?: string;
-  release_message?: string;
-  release_name?: string;
-  updated_at?: string;
 }
 
 export interface DomainPWResponse {
@@ -161,32 +70,10 @@ export interface DomainPWResponse {
   success?: boolean;
 }
 
-export interface DomainPrompt {
-  content?: string;
-  enable_preset?: boolean;
-  /** 允许AI自动匹配用户提问的语言进行回复 */
-  enable_preset_auto_language?: boolean;
-  /** 允许AI结合通用知识进行补充回答 */
-  enable_preset_general_info?: boolean;
-  /** 在回答中显示引用来源 */
-  enable_preset_reference?: boolean;
-  summary_content?: string;
-}
-
 export interface DomainResponse {
   data?: unknown;
   message?: string;
   success?: boolean;
-}
-
-export interface DomainUpdatePromptReq {
-  content?: string;
-  enable_preset?: boolean;
-  enable_preset_auto_language?: boolean;
-  enable_preset_general_info?: boolean;
-  enable_preset_reference?: boolean;
-  kb_id: string;
-  summary_content?: string;
 }
 
 export interface GithubComChaitinPandaWikiProApiAuthV1AuthGetResp {
@@ -348,77 +235,6 @@ export interface GithubComChaitinPandaWikiProApiAuthV1AuthSetReq {
   user_info_url?: string;
 }
 
-export interface GithubComChaitinPandaWikiProApiContributeV1ContributeAuditReq {
-  id: string;
-  kb_id: string;
-  nav_id: string;
-  parent_id?: string;
-  position?: number;
-  status: "approved" | "rejected";
-}
-
-export interface GithubComChaitinPandaWikiProApiContributeV1ContributeAuditResp {
-  message?: string;
-}
-
-export interface GithubComChaitinPandaWikiProApiContributeV1ContributeDetailResp {
-  audit_time?: string;
-  audit_user_id?: string;
-  auth_id?: number;
-  auth_name?: string;
-  content?: string;
-  created_at?: string;
-  id?: string;
-  kb_id?: string;
-  meta?: GithubComChaitinPandaWikiProApiContributeV1NodeMeta;
-  node_id?: string;
-  node_name?: string;
-  /** edit类型时返回原始node信息 */
-  original_node?: GithubComChaitinPandaWikiProApiContributeV1OriginalNodeInfo;
-  reason?: string;
-  status?: ConstsContributeStatus;
-  type?: ConstsContributeType;
-  updated_at?: string;
-}
-
-export interface GithubComChaitinPandaWikiProApiContributeV1ContributeItem {
-  audit_time?: string;
-  audit_user_id?: string;
-  auth_id?: number;
-  auth_name?: string;
-  contribute_name?: string;
-  created_at?: string;
-  id?: string;
-  ip_address?: DomainIPAddress;
-  kb_id?: string;
-  meta?: GithubComChaitinPandaWikiProApiContributeV1NodeMeta;
-  node_id?: string;
-  node_name?: string;
-  reason?: string;
-  remote_ip?: string;
-  status?: ConstsContributeStatus;
-  type?: ConstsContributeType;
-  updated_at?: string;
-}
-
-export interface GithubComChaitinPandaWikiProApiContributeV1ContributeListResp {
-  list?: GithubComChaitinPandaWikiProApiContributeV1ContributeItem[];
-  total?: number;
-}
-
-export interface GithubComChaitinPandaWikiProApiContributeV1NodeMeta {
-  content_type?: string;
-  doc_width?: string;
-  emoji?: string;
-}
-
-export interface GithubComChaitinPandaWikiProApiContributeV1OriginalNodeInfo {
-  content?: string;
-  id?: string;
-  meta?: GithubComChaitinPandaWikiProApiContributeV1NodeMeta;
-  name?: string;
-}
-
 export interface GithubComChaitinPandaWikiProApiShareV1AuthCASReq {
   kb_id?: string;
   redirect_url?: string;
@@ -513,32 +329,12 @@ export type GithubComChaitinPandaWikiProApiShareV1FeishuCallbackResp = Record<
   any
 >;
 
-export interface GithubComChaitinPandaWikiProApiShareV1FileUploadResp {
-  key?: string;
-}
-
 export type GithubComChaitinPandaWikiProApiShareV1GitHubCallbackResp = Record<
   string,
   any
 >;
 
 export type GithubComChaitinPandaWikiProApiShareV1OAuthCallbackResp = Record<
-  string,
-  any
->;
-
-export interface GithubComChaitinPandaWikiProApiShareV1SubmitContributeReq {
-  captcha_token: string;
-  content?: string;
-  content_type: "html" | "md";
-  emoji?: string;
-  name?: string;
-  node_id?: string;
-  reason: string;
-  type: "add" | "edit";
-}
-
-export type GithubComChaitinPandaWikiProApiShareV1SubmitContributeResp = Record<
   string,
   any
 >;
@@ -568,20 +364,6 @@ export interface GithubComChaitinPandaWikiProApiTokenV1UpdateAPITokenReq {
   kb_id: string;
   name?: string;
   permission?: "full_control" | "doc_manage" | "data_operate";
-}
-
-export interface GithubComChaitinPandaWikiProDomainBlockWords {
-  words?: string[];
-}
-
-export interface GithubComChaitinPandaWikiProDomainCreateBlockWordsReq {
-  block_words?: string[];
-  kb_id: string;
-}
-
-export interface HandlerV1DocFeedBackLists {
-  data?: DomainDocumentFeedbackListItem[];
-  total?: number;
 }
 
 export interface DeleteApiProV1AuthDeleteParams {
@@ -634,55 +416,6 @@ export interface GetApiProV1AuthGroupTreeParams {
   kb_id: string;
 }
 
-export interface GetApiProV1BlockParams {
-  /** knowledge base ID */
-  kb_id: string;
-}
-
-export interface GetApiProV1ContributeDetailParams {
-  id: string;
-  kb_id: string;
-}
-
-export interface GetApiProV1ContributeListParams {
-  auth_name?: string;
-  kb_id?: string;
-  node_name?: string;
-  /** @min 1 */
-  page: number;
-  /** @min 1 */
-  per_page: number;
-  status?: "pending" | "approved" | "rejected";
-}
-
-export interface DeleteApiProV1DocumentFeedbackParams {
-  /** @minItems 1 */
-  ids: string[];
-}
-
-export interface GetApiProV1DocumentListParams {
-  kb_id: string;
-  /** @min 1 */
-  page: number;
-  /** @min 1 */
-  per_page: number;
-}
-
-export interface GetApiProV1NodeReleaseDetailParams {
-  id: string;
-  kb_id: string;
-}
-
-export interface GetApiProV1NodeReleaseListParams {
-  kb_id: string;
-  node_id: string;
-}
-
-export interface GetApiProV1PromptParams {
-  /** knowledge base ID */
-  kb_id: string;
-}
-
 export interface DeleteApiProV1TokenDeleteParams {
   id: string;
   kb_id: string;
@@ -703,25 +436,6 @@ export interface PostApiV1LicensePayload {
   license_file?: File;
   /** license code */
   license_code?: string;
-}
-
-export interface PostShareProV1DocumentFeedbackPayload {
-  /** Node ID */
-  node_id: string;
-  /** Content */
-  content: string;
-  /** Correction Suggestion */
-  correction_suggestion?: string;
-  /**
-   * Screenshot
-   * @format binary
-   */
-  image?: File;
-}
-
-export interface PostShareProV1FileUploadPayload {
-  /** File */
-  file: File;
 }
 
 export interface GetShareProV1OpenapiCasCallbackParams {

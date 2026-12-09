@@ -331,113 +331,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/comment": {
-            "get": {
-                "description": "GetCommentModeratedList",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "comment"
-                ],
-                "summary": "GetCommentModeratedList",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "name": "kb_id",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "name": "page",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "name": "per_page",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "enum": [
-                            -1,
-                            0,
-                            1
-                        ],
-                        "type": "integer",
-                        "format": "int32",
-                        "x-enum-varnames": [
-                            "CommentStatusReject",
-                            "CommentStatusPending",
-                            "CommentStatusAccepted"
-                        ],
-                        "name": "status",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "conversationList",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/domain.PWResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/v1.CommentLists"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/comment/delete": {
-            "post": {
-                "description": "CommentDelete",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "comment"
-                ],
-                "summary": "CommentDelete",
-                "parameters": [
-                    {
-                        "description": "CommentDeleteReq",
-                        "name": "req",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/domain.CommentDeleteReq"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "total",
-                        "schema": {
-                            "$ref": "#/definitions/domain.Response"
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/conversation": {
             "get": {
                 "description": "get conversation list",
@@ -550,112 +443,6 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/domain.ConversationDetailResp"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/conversation/message/detail": {
-            "get": {
-                "description": "Get message detail",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Message"
-                ],
-                "summary": "Get message detail",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "name": "id",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "name": "kb_id",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/domain.PWResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/domain.ConversationMessage"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/conversation/message/list": {
-            "get": {
-                "description": "GetMessageFeedBackList",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Message"
-                ],
-                "summary": "GetMessageFeedBackList",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "name": "kb_id",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "name": "page",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "name": "per_page",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "MessageList",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/domain.PWResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/domain.PaginatedResult-array_domain_ConversationMessageListItem"
                                         }
                                     }
                                 }
@@ -3863,40 +3650,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/share/v1/chat/feedback": {
-            "post": {
-                "description": "Process user feedback for chat conversations",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "share_chat"
-                ],
-                "summary": "Handle chat feedback",
-                "parameters": [
-                    {
-                        "description": "feedback request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/domain.FeedbackRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/domain.Response"
-                        }
-                    }
-                }
-            }
-        },
         "/share/v1/chat/message": {
             "post": {
                 "description": "ChatMessage",
@@ -4071,96 +3824,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/share/v1/comment": {
-            "post": {
-                "description": "CreateComment",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "share_comment"
-                ],
-                "summary": "CreateComment",
-                "parameters": [
-                    {
-                        "description": "Comment",
-                        "name": "comment",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/domain.CommentReq"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "CommentID",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/domain.PWResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/share/v1/comment/list": {
-            "get": {
-                "description": "GetCommentList",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "share_comment"
-                ],
-                "summary": "GetCommentList",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "nodeID",
-                        "name": "id",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "CommentList",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/domain.PWResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/share.ShareCommentLists"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
         "/share/v1/common/file/upload": {
             "post": {
                 "description": "前台用户上传文件,目前只支持图片文件上传",
@@ -4211,53 +3874,6 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/github_com_chaitin_panda-wiki_api_share_v1.FileUploadResp"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/share/v1/common/file/upload/url": {
-            "post": {
-                "description": "前台用户上传文件,目前只支持图片文件上传",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "ShareFile"
-                ],
-                "summary": "文件上传",
-                "operationId": "share-FileUploadByUrl",
-                "parameters": [
-                    {
-                        "description": "body",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/v1.ShareFileUploadUrlReq"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/domain.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/v1.ShareFileUploadUrlResp"
                                         }
                                     }
                                 }
@@ -4650,29 +4266,6 @@ const docTemplate = `{
                 "AuthTypeEnterprise"
             ]
         },
-        "consts.CopySetting": {
-            "type": "string",
-            "enum": [
-                "",
-                "append",
-                "disabled"
-            ],
-            "x-enum-comments": {
-                "CopySettingAppend": "增加内容尾巴",
-                "CopySettingDisabled": "禁止复制内容",
-                "CopySettingNone": "无限制"
-            },
-            "x-enum-descriptions": [
-                "无限制",
-                "增加内容尾巴",
-                "禁止复制内容"
-            ],
-            "x-enum-varnames": [
-                "CopySettingNone",
-                "CopySettingAppend",
-                "CopySettingDisabled"
-            ]
-        },
         "consts.CrawlerSource": {
             "type": "string",
             "enum": [
@@ -4978,43 +4571,6 @@ const docTemplate = `{
                 "UserRoleUser"
             ]
         },
-        "consts.WatermarkSetting": {
-            "type": "string",
-            "enum": [
-                "",
-                "hidden",
-                "visible"
-            ],
-            "x-enum-comments": {
-                "WatermarkDisabled": "未开启水印",
-                "WatermarkHidden": "隐形水印",
-                "WatermarkVisible": "显性水印"
-            },
-            "x-enum-descriptions": [
-                "未开启水印",
-                "隐形水印",
-                "显性水印"
-            ],
-            "x-enum-varnames": [
-                "WatermarkDisabled",
-                "WatermarkHidden",
-                "WatermarkVisible"
-            ]
-        },
-        "domain.AIFeedbackSettings": {
-            "type": "object",
-            "properties": {
-                "ai_feedback_type": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "is_enabled": {
-                    "type": "boolean"
-                }
-            }
-        },
         "domain.AccessSettings": {
             "type": "object",
             "properties": {
@@ -5134,14 +4690,6 @@ const docTemplate = `{
         "domain.AppSettings": {
             "type": "object",
             "properties": {
-                "ai_feedback_settings": {
-                    "description": "AI feedback",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.AIFeedbackSettings"
-                        }
-                    ]
-                },
                 "body_code": {
                     "type": "string"
                 },
@@ -5163,18 +4711,6 @@ const docTemplate = `{
                 "conversation_setting": {
                     "$ref": "#/definitions/domain.ConversationSetting"
                 },
-                "copy_setting": {
-                    "enum": [
-                        "",
-                        "append",
-                        "disabled"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/consts.CopySetting"
-                        }
-                    ]
-                },
                 "desc": {
                     "description": "seo",
                     "type": "string"
@@ -5192,24 +4728,12 @@ const docTemplate = `{
                 "dingtalk_bot_template_id": {
                     "type": "string"
                 },
-                "disclaimer_settings": {
-                    "description": "Disclaimer Settings",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.DisclaimerSettings"
-                        }
-                    ]
-                },
                 "discord_bot_is_enabled": {
                     "description": "DisCordBot",
                     "type": "boolean"
                 },
                 "discord_bot_token": {
                     "type": "string"
-                },
-                "document_feedback_is_enabled": {
-                    "description": "document feedback",
-                    "type": "boolean"
                 },
                 "feishu_bot_app_id": {
                     "type": "string"
@@ -5294,29 +4818,6 @@ const docTemplate = `{
                 "title": {
                     "description": "nav",
                     "type": "string"
-                },
-                "watermark_content": {
-                    "type": "string"
-                },
-                "watermark_setting": {
-                    "enum": [
-                        "",
-                        "hidden",
-                        "visible"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/consts.WatermarkSetting"
-                        }
-                    ]
-                },
-                "web_app_comment_settings": {
-                    "description": "webapp comment settings",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.WebAppCommentSettings"
-                        }
-                    ]
                 },
                 "web_app_custom_style": {
                     "description": "WebAppCustomStyle",
@@ -5430,14 +4931,6 @@ const docTemplate = `{
         "domain.AppSettingsResp": {
             "type": "object",
             "properties": {
-                "ai_feedback_settings": {
-                    "description": "AI feedback",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.AIFeedbackSettings"
-                        }
-                    ]
-                },
                 "body_code": {
                     "type": "string"
                 },
@@ -5459,9 +4952,6 @@ const docTemplate = `{
                 "conversation_setting": {
                     "$ref": "#/definitions/domain.ConversationSetting"
                 },
-                "copy_setting": {
-                    "$ref": "#/definitions/consts.CopySetting"
-                },
                 "desc": {
                     "description": "seo",
                     "type": "string"
@@ -5479,24 +4969,12 @@ const docTemplate = `{
                 "dingtalk_bot_template_id": {
                     "type": "string"
                 },
-                "disclaimer_settings": {
-                    "description": "Disclaimer Settings",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.DisclaimerSettings"
-                        }
-                    ]
-                },
                 "discord_bot_is_enabled": {
                     "description": "DisCordBot",
                     "type": "boolean"
                 },
                 "discord_bot_token": {
                     "type": "string"
-                },
-                "document_feedback_is_enabled": {
-                    "description": "document feedback",
-                    "type": "boolean"
                 },
                 "feishu_bot_app_id": {
                     "type": "string"
@@ -5581,20 +5059,6 @@ const docTemplate = `{
                 "title": {
                     "description": "nav",
                     "type": "string"
-                },
-                "watermark_content": {
-                    "type": "string"
-                },
-                "watermark_setting": {
-                    "$ref": "#/definitions/consts.WatermarkSetting"
-                },
-                "web_app_comment_settings": {
-                    "description": "webapp comment settings",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.WebAppCommentSettings"
-                        }
-                    ]
                 },
                 "web_app_custom_style": {
                     "description": "WebAppCustomStyle",
@@ -6062,125 +5526,6 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.CommentDeleteReq": {
-            "type": "object",
-            "required": [
-                "ids",
-                "kb_id"
-            ],
-            "properties": {
-                "ids": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "kb_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "domain.CommentInfo": {
-            "type": "object",
-            "properties": {
-                "auth_user_id": {
-                    "type": "integer"
-                },
-                "avatar": {
-                    "description": "avatar",
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "remote_ip": {
-                    "type": "string"
-                },
-                "user_name": {
-                    "type": "string"
-                }
-            }
-        },
-        "domain.CommentListItem": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "info": {
-                    "$ref": "#/definitions/domain.CommentInfo"
-                },
-                "ip_address": {
-                    "description": "ip地址",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.IPAddress"
-                        }
-                    ]
-                },
-                "node_id": {
-                    "type": "string"
-                },
-                "node_name": {
-                    "description": "文档标题",
-                    "type": "string"
-                },
-                "node_type": {
-                    "type": "integer"
-                },
-                "root_id": {
-                    "type": "string"
-                },
-                "status": {
-                    "description": "status : -1 reject 0 pending 1 accept",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_chaitin_panda-wiki_domain.CommentStatus"
-                        }
-                    ]
-                }
-            }
-        },
-        "domain.CommentReq": {
-            "type": "object",
-            "required": [
-                "content",
-                "node_id",
-                "pic_urls"
-            ],
-            "properties": {
-                "captcha_token": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "node_id": {
-                    "type": "string"
-                },
-                "parent_id": {
-                    "type": "string"
-                },
-                "pic_urls": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "root_id": {
-                    "type": "string"
-                },
-                "user_name": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.CompleteReq": {
             "type": "object",
             "properties": {
@@ -6256,14 +5601,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "feedback_info": {
-                    "description": "用户反馈信息",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.FeedBackInfo"
-                        }
-                    ]
-                },
                 "id": {
                     "type": "string"
                 },
@@ -6313,14 +5650,6 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
-                "info": {
-                    "description": "feedbackinfo",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.FeedBackInfo"
-                        }
-                    ]
-                },
                 "kb_id": {
                     "type": "string"
                 },
@@ -6351,52 +5680,6 @@ const docTemplate = `{
                 },
                 "total_tokens": {
                     "type": "integer"
-                }
-            }
-        },
-        "domain.ConversationMessageListItem": {
-            "type": "object",
-            "properties": {
-                "app_id": {
-                    "type": "string"
-                },
-                "app_type": {
-                    "$ref": "#/definitions/domain.AppType"
-                },
-                "conversation_id": {
-                    "type": "string"
-                },
-                "conversation_info": {
-                    "description": "userInfo",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.ConversationInfo"
-                        }
-                    ]
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "info": {
-                    "description": "feedbackInfo",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.FeedBackInfo"
-                        }
-                    ]
-                },
-                "ip_address": {
-                    "$ref": "#/definitions/domain.IPAddress"
-                },
-                "question": {
-                    "type": "string"
-                },
-                "remote_ip": {
-                    "description": "stats",
-                    "type": "string"
                 }
             }
         },
@@ -6602,14 +5885,6 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.DisclaimerSettings": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.EnterpriseAuth": {
             "type": "object",
             "properties": {
@@ -6673,51 +5948,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "type": "string"
-                }
-            }
-        },
-        "domain.FeedBackInfo": {
-            "type": "object",
-            "properties": {
-                "feedback_content": {
-                    "type": "string"
-                },
-                "feedback_type": {
-                    "type": "string"
-                },
-                "score": {
-                    "$ref": "#/definitions/domain.ScoreType"
-                }
-            }
-        },
-        "domain.FeedbackRequest": {
-            "type": "object",
-            "required": [
-                "message_id"
-            ],
-            "properties": {
-                "conversation_id": {
-                    "type": "string"
-                },
-                "feedback_content": {
-                    "description": "限制内容长度",
-                    "type": "string",
-                    "maxLength": 200
-                },
-                "message_id": {
-                    "type": "string"
-                },
-                "score": {
-                    "description": "-1 踩 ,0 1 赞成",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.ScoreType"
-                        }
-                    ]
-                },
-                "type": {
-                    "description": "内容不准确，没有帮助，.......",
                     "type": "string"
                 }
             }
@@ -7726,20 +6956,6 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.PaginatedResult-array_domain_ConversationMessageListItem": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.ConversationMessageListItem"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
         "domain.ProviderModelListItem": {
             "type": "object",
             "properties": {
@@ -7837,60 +7053,6 @@ const docTemplate = `{
                 },
                 "success": {
                     "type": "boolean"
-                }
-            }
-        },
-        "domain.ScoreType": {
-            "type": "integer",
-            "enum": [
-                1,
-                -1
-            ],
-            "x-enum-varnames": [
-                "Like",
-                "DisLike"
-            ]
-        },
-        "domain.ShareCommentListItem": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "info": {
-                    "$ref": "#/definitions/domain.CommentInfo"
-                },
-                "ip_address": {
-                    "description": "ip地址",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/domain.IPAddress"
-                        }
-                    ]
-                },
-                "kb_id": {
-                    "type": "string"
-                },
-                "node_id": {
-                    "type": "string"
-                },
-                "parent_id": {
-                    "type": "string"
-                },
-                "pic_urls": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "root_id": {
-                    "type": "string"
                 }
             }
         },
@@ -8306,30 +7468,10 @@ const docTemplate = `{
                 "disclaimer_content": {
                     "type": "string"
                 },
-                "feedback_enable": {
-                    "type": "boolean"
-                },
-                "feedback_type": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "prompt": {
                     "type": "string"
                 },
                 "text_response_enable": {
-                    "type": "boolean"
-                }
-            }
-        },
-        "domain.WebAppCommentSettings": {
-            "type": "object",
-            "properties": {
-                "is_enable": {
-                    "type": "boolean"
-                },
-                "moderation_enable": {
                     "type": "boolean"
                 }
             }
@@ -8784,20 +7926,6 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_chaitin_panda-wiki_domain.CommentStatus": {
-            "type": "integer",
-            "format": "int32",
-            "enum": [
-                -1,
-                0,
-                1
-            ],
-            "x-enum-varnames": [
-                "CommentStatusReject",
-                "CommentStatusPending",
-                "CommentStatusAccepted"
-            ]
-        },
         "github_com_chaitin_panda-wiki_domain.ModelListItem": {
             "type": "object",
             "properties": {
@@ -9000,20 +8128,6 @@ const docTemplate = `{
                 "Tool"
             ]
         },
-        "share.ShareCommentLists": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.ShareCommentListItem"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
         "v1.AuthLoginSimpleReq": {
             "type": "object",
             "required": [
@@ -9022,20 +8136,6 @@ const docTemplate = `{
             "properties": {
                 "password": {
                     "type": "string"
-                }
-            }
-        },
-        "v1.CommentLists": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.CommentListItem"
-                    }
-                },
-                "total": {
-                    "type": "integer"
                 }
             }
         },
@@ -9240,9 +8340,7 @@ const docTemplate = `{
                 },
                 "perm": {
                     "enum": [
-                        "full_control",
-                        "doc_manage",
-                        "data_operate"
+                        "full_control"
                     ],
                     "allOf": [
                         {
@@ -9285,9 +8383,7 @@ const docTemplate = `{
                 },
                 "perm": {
                     "enum": [
-                        "full_control",
-                        "doc_manage",
-                        "data_operate"
+                        "full_control"
                     ],
                     "allOf": [
                         {
@@ -9618,29 +8714,6 @@ const docTemplate = `{
                 }
             }
         },
-        "v1.ShareFileUploadUrlReq": {
-            "type": "object",
-            "required": [
-                "captcha_token",
-                "url"
-            ],
-            "properties": {
-                "captcha_token": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                }
-            }
-        },
-        "v1.ShareFileUploadUrlResp": {
-            "type": "object",
-            "properties": {
-                "key": {
-                    "type": "string"
-                }
-            }
-        },
         "v1.ShareNodeDetailResp": {
             "type": "object",
             "properties": {
@@ -9793,15 +8866,6 @@ const docTemplate = `{
             "properties": {
                 "disclaimer_content": {
                     "type": "string"
-                },
-                "feedback_enable": {
-                    "type": "boolean"
-                },
-                "feedback_type": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 },
                 "wechat_app_is_enabled": {
                     "type": "boolean"

@@ -1,8 +1,8 @@
-import { Box } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '@/components/Header';
 import Sidebar from '@/components/Sidebar';
-import KBCreate from '@/components/KB/KBCreate';
+import Card from '@/components/Card';
 import CreateWikiModal from '@/components/CreateWikiModal';
 import { getApiV1ModelList } from '@/request/Model';
 import { getApiV1KnowledgeBaseList } from '@/request/KnowledgeBase';
@@ -13,6 +13,7 @@ import {
   setModelList,
   setKbList,
   setKbId,
+  setKbC,
   setUser,
 } from '@/store/slices/config';
 import { ConstsUserRole } from '@/request/types';
@@ -72,7 +73,7 @@ const useAuth = (hasAuth: boolean) => {
           kbList.length === 0 &&
           pathname !== '/login'
         ) {
-          navigate('401');
+          navigate('/401', { replace: true });
         }
       });
     });
@@ -87,6 +88,11 @@ const useAuth = (hasAuth: boolean) => {
 
 export const MainLayout = () => {
   useAuth(true);
+  const dispatch = useAppDispatch();
+  const { kbList, user } = useAppSelector(state => state.config);
+  const showSetup =
+    kbList?.length === 0 && user.role === ConstsUserRole.UserRoleAdmin;
+
   return (
     <>
       <Box
@@ -109,10 +115,26 @@ export const MainLayout = () => {
             color: 'text.primary',
           }}
         >
-          <Outlet />
+          {showSetup ? (
+            <Card sx={{ py: 8, px: 3 }}>
+              <Stack spacing={2} alignItems='center'>
+                <Typography variant='h6'>尚未创建 Wiki 站点</Typography>
+                <Typography color='text.secondary'>
+                  可以先在系统配置中管理模型和用户，准备好后再创建站点。
+                </Typography>
+                <Button
+                  variant='contained'
+                  onClick={() => dispatch(setKbC(true))}
+                >
+                  创建 Wiki 站点
+                </Button>
+              </Stack>
+            </Card>
+          ) : (
+            <Outlet />
+          )}
         </Box>
       </Box>
-      {/* <KBCreate /> */}
       <CreateWikiModal />
     </>
   );

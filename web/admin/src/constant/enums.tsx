@@ -856,12 +856,6 @@ export const chartColor = [
   '#FF5576',
 ];
 
-export const FeedbackType = {
-  1: '内容不准确',
-  2: '没有帮助',
-  3: '其他',
-};
-
 export const DocWidth = {
   full: {
     label: '全屏',

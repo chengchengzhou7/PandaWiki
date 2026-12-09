@@ -9,8 +9,6 @@ import { setAppPreviewData } from '@/store/slices/config';
 import { DomainSocialMediaAccount } from '@/request/types';
 import Switch from '../basicComponents/Switch';
 import DragSocialInfo from '../basicComponents/DragSocialInfo';
-import VersionMask from '@/components/VersionMask';
-import { PROFESSION_VERSION_PERMISSION } from '@/constant/version';
 import { IconTianjia } from '@panda-wiki/icons';
 import {
   IconWeixingongzhonghao,
@@ -66,7 +64,7 @@ const FooterConfig = ({ data, setIsEdit, isEdit }: FooterConfigProps) => {
       brand_name: '',
       brand_desc: '',
       brand_logo: '',
-      show_brand_info: false,
+      show_brand_info: true,
       social_media_accounts: [],
       footer_show_intro: true,
       brand_groups: [],
@@ -104,7 +102,7 @@ const FooterConfig = ({ data, setIsEdit, isEdit }: FooterConfigProps) => {
       brand_desc: source.footer_settings?.brand_desc || '',
       brand_logo: source.footer_settings?.brand_logo || '',
       brand_groups: source.footer_settings?.brand_groups || [],
-      show_brand_info: source.web_app_custom_style?.show_brand_info || false,
+      show_brand_info: source.web_app_custom_style?.show_brand_info !== false,
       social_media_accounts:
         source.web_app_custom_style?.social_media_accounts || [],
       footer_show_intro:
@@ -502,40 +500,34 @@ const FooterConfig = ({ data, setIsEdit, isEdit }: FooterConfigProps) => {
           >
             PandaWiki 版权信息
           </Box>
-          <VersionMask
-            permission={PROFESSION_VERSION_PERMISSION}
-            wrapperSx={{ px: 2 }}
-            sx={{ inset: '-8px 0' }}
-          >
-            <Controller
-              control={control}
-              name='show_brand_info'
-              render={({ field }) => (
-                <Stack direction={'row'}>
-                  <Box
-                    sx={{
-                      fontSize: 12,
-                      lineHeight: '20px',
-                      flexShrink: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                  >
-                    展示 PandaWiki 版权信息
-                  </Box>
-                  <Switch
-                    sx={{ marginLeft: 'auto' }}
-                    {...field}
-                    checked={field?.value === false ? false : true}
-                    onChange={e => {
-                      field.onChange(e.target.checked);
-                      setIsEdit(true);
-                    }}
-                  ></Switch>
-                </Stack>
-              )}
-            />
-          </VersionMask>
+          <Controller
+            control={control}
+            name='show_brand_info'
+            render={({ field }) => (
+              <Stack direction={'row'}>
+                <Box
+                  sx={{
+                    fontSize: 12,
+                    lineHeight: '20px',
+                    flexShrink: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  展示 PandaWiki 版权信息
+                </Box>
+                <Switch
+                  sx={{ marginLeft: 'auto' }}
+                  {...field}
+                  checked={field?.value === false ? false : true}
+                  onChange={e => {
+                    field.onChange(e.target.checked);
+                    setIsEdit(true);
+                  }}
+                ></Switch>
+              </Stack>
+            )}
+          />
         </Stack>
       </Stack>
     </>

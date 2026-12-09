@@ -1,49 +1,33 @@
 import Card from '@/components/Card';
 import { useURLSearchParams } from '@/hooks';
-import { getApiV1AppDetail } from '@/request/App';
 import { getApiV1KnowledgeBaseDetail } from '@/request/KnowledgeBase';
-import {
-  DomainAppDetailResp,
-  DomainKnowledgeBaseDetail,
-} from '@/request/types';
+import { DomainKnowledgeBaseDetail } from '@/request/types';
 import { useAppSelector } from '@/store';
 import { Box, Tab, Tabs } from '@mui/material';
 import { useEffect, useState } from 'react';
-import CardAI from './component/CardAI';
-import CardFeedback from './component/CardFeedback';
 import CardKB from './component/CardKB';
 import CardRobot from './component/CardRobot';
-import CardSecurity from './component/CardSecurity';
 import CardWeb from './component/CardWeb';
 import CardMCP from './component/CardMCP';
 
 const SettingTabs: { label: string; id: string }[] = [
   { label: '门户网站', id: 'portal-website' },
   { label: 'AI 机器人', id: 'robot' },
-  { label: '问答设置', id: 'ai-setting' },
-  { label: '反馈设置', id: 'feedback' },
-  { label: '安全设置', id: 'security' },
   { label: '访问控制', id: 'backend-info' },
   { label: 'MCP 设置', id: 'mcp' },
 ];
 
-const Setting = () => {
-  const { kb_id } = useAppSelector(state => state.config);
+const SiteSetting = ({ kbId }: { kbId: string }) => {
   const [searchParams, setSearchParams] = useURLSearchParams();
-  const activeTab = searchParams.get('tab') || 'portal-website';
+  const activeTab =
+    SettingTabs.find(tab => tab.id === searchParams.get('tab'))?.id ||
+    'portal-website';
   const [kb, setKb] = useState<DomainKnowledgeBaseDetail | null>(null);
   const [url, setUrl] = useState<string>('');
-  const [info, setInfo] = useState<DomainAppDetailResp>();
-
-  const getInfo = async () => {
-    const res = await getApiV1AppDetail({ kb_id: kb_id!, type: '1' });
-    setInfo(res);
-  };
 
   const getKb = () => {
-    if (!kb_id) return;
-    getApiV1KnowledgeBaseDetail({ id: kb_id }).then(res => setKb(res));
-    getInfo();
+    if (!kbId) return;
+    getApiV1KnowledgeBaseDetail({ id: kbId }).then(res => setKb(res));
   };
 
   const setActiveTab = (tab: string) => {
@@ -82,8 +66,8 @@ const Setting = () => {
   }, [kb]);
 
   useEffect(() => {
-    if (kb_id) getKb();
-  }, [kb_id]);
+    getKb();
+  }, [kbId]);
 
   if (!kb) return <></>;
 
@@ -111,11 +95,6 @@ const Setting = () => {
         }}
       >
         {activeTab === 'backend-info' && <CardKB />}
-        {activeTab === 'ai-setting' && <CardAI kb={kb} />}
-        {activeTab === 'security' && (
-          <CardSecurity data={info} kb={kb} refresh={getInfo} />
-        )}
-        {activeTab === 'feedback' && <CardFeedback kb={kb} />}
         {activeTab === 'robot' && <CardRobot kb={kb} url={url} />}
         {activeTab === 'portal-website' && <CardWeb kb={kb} refresh={getKb} />}
         {activeTab === 'mcp' && <CardMCP kb={kb} />}
@@ -123,4 +102,10 @@ const Setting = () => {
     </Box>
   );
 };
+
+const Setting = () => {
+  const { kb_id } = useAppSelector(state => state.config);
+  return <SiteSetting key={kb_id} kbId={kb_id} />;
+};
+
 export default Setting;

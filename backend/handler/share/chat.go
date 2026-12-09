@@ -17,12 +17,11 @@ import (
 
 type ShareChatHandler struct {
 	*handler.BaseHandler
-	logger              *log.Logger
-	appUsecase          *usecase.AppUsecase
-	chatUsecase         *usecase.ChatUsecase
-	authUsecase         *usecase.AuthUsecase
-	conversationUsecase *usecase.ConversationUsecase
-	modelUsecase        *usecase.ModelUsecase
+	logger       *log.Logger
+	appUsecase   *usecase.AppUsecase
+	chatUsecase  *usecase.ChatUsecase
+	authUsecase  *usecase.AuthUsecase
+	modelUsecase *usecase.ModelUsecase
 }
 
 func NewShareChatHandler(
@@ -32,17 +31,15 @@ func NewShareChatHandler(
 	appUsecase *usecase.AppUsecase,
 	chatUsecase *usecase.ChatUsecase,
 	authUsecase *usecase.AuthUsecase,
-	conversationUsecase *usecase.ConversationUsecase,
 	modelUsecase *usecase.ModelUsecase,
 ) *ShareChatHandler {
 	h := &ShareChatHandler{
-		BaseHandler:         baseHandler,
-		logger:              logger.WithModule("handler.share.chat"),
-		appUsecase:          appUsecase,
-		chatUsecase:         chatUsecase,
-		authUsecase:         authUsecase,
-		conversationUsecase: conversationUsecase,
-		modelUsecase:        modelUsecase,
+		BaseHandler:  baseHandler,
+		logger:       logger.WithModule("handler.share.chat"),
+		appUsecase:   appUsecase,
+		chatUsecase:  chatUsecase,
+		authUsecase:  authUsecase,
+		modelUsecase: modelUsecase,
 	}
 
 	share := e.Group("share/v1/chat",
@@ -62,7 +59,6 @@ func NewShareChatHandler(
 	share.POST("/completions", h.ChatCompletions)
 	share.POST("/widget", h.ChatWidget)
 	share.POST("/widget/search", h.WidgetSearch)
-	share.POST("/feedback", h.FeedBack)
 	return h
 }
 
@@ -224,32 +220,6 @@ func (h *ShareChatHandler) writeSSEEvent(c echo.Context, data any) error {
 	return nil
 }
 
-// FeedBack handle chat feedback
-//
-//	@Summary		Handle chat feedback
-//	@Description	Process user feedback for chat conversations
-//	@Tags			share_chat
-//	@Accept			json
-//	@Produce		json
-//	@Param			request	body		domain.FeedbackRequest	true	"feedback request"
-//	@Success		200		{object}	domain.Response
-//	@Router			/share/v1/chat/feedback [post]
-func (h *ShareChatHandler) FeedBack(c echo.Context) error {
-	// 前端传入对应的conversationId和feedback内容，后端处理并返回反馈结果
-	var feedbackReq domain.FeedbackRequest
-	if err := c.Bind(&feedbackReq); err != nil {
-		return h.NewResponseWithError(c, "bind feedback request failed", err)
-	}
-	if err := c.Validate(&feedbackReq); err != nil {
-		return h.NewResponseWithError(c, "validate request failed", err)
-	}
-	h.logger.Debug("receive feedback request:", log.Any("feedback_request", feedbackReq))
-	if err := h.conversationUsecase.FeedBack(c.Request().Context(), &feedbackReq); err != nil {
-		return h.NewResponseWithError(c, "handle feedback failed", err)
-	}
-	return h.NewResponseWithData(c, "success")
-}
-
 // ChatCompletions OpenAI API compatible chat completions
 //
 //	@Summary		ChatCompletions
@@ -315,7 +285,7 @@ func (h *ShareChatHandler) ChatCompletions(c echo.Context) error {
 	if secretKey, found := strings.CutPrefix(secretKeyHeader, "Bearer "); !found {
 		return h.sendOpenAIError(c, "Invalid Authorization key format", "invalid_request_error")
 	} else {
-		if appBot.Settings.OpenAIAPIBotSettings.SecretKey != secretKey {
+		if strings.TrimSpace(secretKey) == "" || appBot.Settings.OpenAIAPIBotSettings.SecretKey != secretKey {
 			return h.sendOpenAIError(c, "Invalid Authorization key", "unauthorized")
 		}
 	}

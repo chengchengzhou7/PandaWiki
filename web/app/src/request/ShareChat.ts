@@ -13,7 +13,6 @@
 import httpRequest, { ContentType, RequestParams } from "./httpClient";
 import {
   DomainChatRequest,
-  DomainFeedbackRequest,
   DomainOpenAICompletionsRequest,
   DomainOpenAICompletionsResponse,
   DomainResponse,
@@ -64,29 +63,6 @@ export const postShareV1ChatCompletions = (
 ) =>
   httpRequest<DomainOpenAICompletionsResponse>({
     path: `/share/v1/chat/completions`,
-    method: "POST",
-    body: request,
-    type: ContentType.Json,
-    format: "json",
-    ...params,
-  });
-
-/**
- * @description Process user feedback for chat conversations
- *
- * @tags share_chat
- * @name PostShareV1ChatFeedback
- * @summary Handle chat feedback
- * @request POST:/share/v1/chat/feedback
- * @response `200` `DomainResponse` OK
- */
-
-export const postShareV1ChatFeedback = (
-  request: DomainFeedbackRequest,
-  params: RequestParams = {},
-) =>
-  httpRequest<DomainResponse>({
-    path: `/share/v1/chat/feedback`,
     method: "POST",
     body: request,
     type: ContentType.Json,

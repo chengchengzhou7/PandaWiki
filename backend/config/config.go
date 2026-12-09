@@ -20,6 +20,7 @@ type Config struct {
 	S3            S3Config     `mapstructure:"s3"`
 	Sentry        SentryConfig `mapstructure:"sentry"`
 	CaddyAPI      string       `mapstructure:"caddy_api"`
+	CaddyBindHost string       `mapstructure:"caddy_bind_host"`
 	SubnetPrefix  string       `mapstructure:"subnet_prefix"`
 }
 
@@ -211,6 +212,9 @@ func overrideWithEnv(c *Config) {
 	// caddy api
 	if env := os.Getenv("CADDY_API"); env != "" {
 		c.CaddyAPI = env
+	}
+	if env := os.Getenv("CADDY_BIND_HOST"); env != "" {
+		c.CaddyBindHost = env
 	}
 	// log level
 	if env := os.Getenv("LOG_LEVEL"); env != "" {

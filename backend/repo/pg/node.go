@@ -39,15 +39,16 @@ func (r *NodeRepository) Create(ctx context.Context, req *domain.CreateNodeReq, 
 	}
 	nodeIDStr := nodeID.String()
 	err = r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// check count
-		var count int64
-		if err := tx.Model(&domain.Node{}).
-			Where("kb_id = ?", req.KBID).
-			Count(&count).Error; err != nil {
-			return err
-		}
-		if count >= int64(req.MaxNode) {
-			return domain.ErrMaxNodeLimitReached
+		if req.MaxNode != domain.UnlimitedNodes {
+			var count int64
+			if err := tx.Model(&domain.Node{}).
+				Where("kb_id = ?", req.KBID).
+				Count(&count).Error; err != nil {
+				return err
+			}
+			if count >= int64(req.MaxNode) {
+				return domain.ErrMaxNodeLimitReached
+			}
 		}
 		var maxPos float64
 		query := tx.WithContext(ctx).
@@ -829,7 +830,12 @@ func (r *NodeRepository) GetNodeReleaseDetailByKBIDAndID(ctx context.Context, kb
 }
 
 func (r *NodeRepository) MoveNodeBetween(ctx context.Context, id, parentID, prevID, nextID, kbId string) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var node domain.Node
+		if err := tx.Where("id = ? AND kb_id = ?", id, kbId).First(&node).Error; err != nil {
+			return err
+		}
+
 		var prevPos, maxPos float64 = 0, domain.MaxPosition
 		if prevID != "" {
 			var prevNode *domain.Node
@@ -856,11 +862,6 @@ func (r *NodeRepository) MoveNodeBetween(ctx context.Context, id, parentID, prev
 			maxPos = nextNode.Position
 		}
 
-		node, err := r.GetNodeByID(ctx, id)
-		if err != nil {
-			return err
-		}
-
 		newPos := prevPos + (maxPos-prevPos)/2.0
 		if newPos-prevPos < domain.MinPositionGap {
 			if err := r.reorderPositionsByParentID(tx, node.KBID, parentID); err != nil {
@@ -868,13 +869,12 @@ func (r *NodeRepository) MoveNodeBetween(ctx context.Context, id, parentID, prev
 			}
 		}
 
-		querySet := tx.Model(&domain.Node{}).Where("id = ?", id).Update("position", newPos).Update("parent_id", parentID)
-
+		updates := map[string]any{"position": newPos, "parent_id": parentID}
 		if node.Status == domain.NodeStatusPublished {
-			querySet = querySet.Update("status", domain.NodeStatusDraft)
+			updates["status"] = domain.NodeStatusDraft
 		}
 
-		return querySet.Error
+		return tx.Model(&domain.Node{}).Where("id = ? AND kb_id = ?", id, kbId).Updates(updates).Error
 	})
 }
 
@@ -1234,10 +1234,21 @@ func (r *NodeRepository) UpdateNodesByKbID(ctx context.Context, ids []string, kb
 	return nil
 }
 
-func (r *NodeRepository) UpdateNodeGroupByKbIDAndNodeIds(ctx context.Context, nodeIds []string, groupIds []int, perm consts.NodePermName) error {
+func (r *NodeRepository) UpdateNodeGroupByKbIDAndNodeIds(ctx context.Context, nodeIds []string, groupIds []int, kbId string, perm consts.NodePermName) error {
 	const batchSize = 1000 // 批处理大小，避免IN子句过长
+	groupIds = lo.Uniq(lo.Filter(groupIds, func(id int, _ int) bool { return id != 0 }))
 
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if len(groupIds) > 0 {
+			var groupCount int64
+			if err := tx.Model(&domain.AuthGroup{}).Where("kb_id = ? AND id IN ?", kbId, groupIds).Count(&groupCount).Error; err != nil {
+				return err
+			}
+			if groupCount != int64(len(groupIds)) {
+				return domain.ErrPermissionDenied
+			}
+		}
+		var scopedNodeIDs []string
 		// 分批删除现有的权限记录，防止nodeIds过长
 		for i := 0; i < len(nodeIds); i += batchSize {
 			end := i + batchSize
@@ -1245,9 +1256,13 @@ func (r *NodeRepository) UpdateNodeGroupByKbIDAndNodeIds(ctx context.Context, no
 				end = len(nodeIds)
 			}
 
-			batch := nodeIds[i:end]
+			var ids []string
+			if err := tx.Model(&domain.Node{}).Where("kb_id = ? AND id IN ?", kbId, nodeIds[i:end]).Pluck("id", &ids).Error; err != nil {
+				return err
+			}
+			scopedNodeIDs = append(scopedNodeIDs, ids...)
 			if err := tx.Model(&domain.NodeAuthGroup{}).
-				Where("node_id in (?) AND perm = ?", batch, perm).
+				Where("node_id IN ? AND perm = ?", ids, perm).
 				Delete(&domain.NodeAuthGroup{}).Error; err != nil {
 				return err
 			}
@@ -1259,15 +1274,11 @@ func (r *NodeRepository) UpdateNodeGroupByKbIDAndNodeIds(ctx context.Context, no
 		}
 
 		nodeGroups := make([]domain.NodeAuthGroup, 0)
-		for i := range nodeIds {
-			// 批量插入新的数据
-			for index := range groupIds {
-				if groupIds[index] == 0 {
-					continue
-				}
+		for _, nodeID := range scopedNodeIDs {
+			for _, groupID := range groupIds {
 				nodeGroups = append(nodeGroups, domain.NodeAuthGroup{
-					NodeID:      nodeIds[i],
-					AuthGroupID: groupIds[index],
+					NodeID:      nodeID,
+					AuthGroupID: groupID,
 					Perm:        perm,
 				})
 			}

@@ -31,7 +31,6 @@ type LLMUsecase struct {
 	kbRepo           *pg.KnowledgeBaseRepository
 	nodeRepo         *pg.NodeRepository
 	modelRepo        *pg.ModelRepository
-	promptRepo       *pg.PromptRepo
 	config           *config.Config
 	logger           *log.Logger
 	modelkit         *modelkit.ModelKit
@@ -42,7 +41,7 @@ const (
 	summaryMaxChunks       = 4     // max chunks to process for summary
 )
 
-func NewLLMUsecase(config *config.Config, rag rag.RAGService, conversationRepo *pg.ConversationRepository, kbRepo *pg.KnowledgeBaseRepository, nodeRepo *pg.NodeRepository, modelRepo *pg.ModelRepository, promptRepo *pg.PromptRepo, logger *log.Logger) *LLMUsecase {
+func NewLLMUsecase(config *config.Config, rag rag.RAGService, conversationRepo *pg.ConversationRepository, kbRepo *pg.KnowledgeBaseRepository, nodeRepo *pg.NodeRepository, modelRepo *pg.ModelRepository, _ *pg.PromptRepo, logger *log.Logger) *LLMUsecase {
 	tiktoken.SetBpeLoader(&utils.Localloader{})
 	modelkit := modelkit.NewModelKit(logger.Logger)
 	return &LLMUsecase{
@@ -52,7 +51,6 @@ func NewLLMUsecase(config *config.Config, rag rag.RAGService, conversationRepo *
 		kbRepo:           kbRepo,
 		nodeRepo:         nodeRepo,
 		modelRepo:        modelRepo,
-		promptRepo:       promptRepo,
 		logger:           logger.WithModule("usecase.llm"),
 		modelkit:         modelkit,
 	}
@@ -90,15 +88,7 @@ func (u *LLMUsecase) BuildConversationMessageWithRAG(
 			question := historyMessages[len(historyMessages)-1].Content
 			var rewrittenQuery string
 			if systemPrompt == "" {
-				if settingPrompt, err := u.promptRepo.GetPromptContent(ctx, kbID); err != nil {
-					u.logger.Error("get prompt from settings failed", log.Error(err))
-				} else {
-					if settingPrompt != "" {
-						systemPrompt = settingPrompt
-					} else {
-						systemPrompt = domain.SystemDefaultPrompt
-					}
-				}
+				systemPrompt = domain.SystemDefaultPrompt
 			}
 
 			template := prompt.FromMessages(schema.GoTemplate,
@@ -205,7 +195,7 @@ func (u *LLMUsecase) Generate(
 	return resp.Content, nil
 }
 
-func (u *LLMUsecase) SummaryNode(ctx context.Context, kbID string, model *domain.Model, name, content string) (string, error) {
+func (u *LLMUsecase) SummaryNode(ctx context.Context, _ string, model *domain.Model, name, content string) (string, error) {
 	modelkitModel, err := model.ToModelkitModel()
 	if err != nil {
 		return "", err
@@ -226,7 +216,7 @@ func (u *LLMUsecase) SummaryNode(ctx context.Context, kbID string, model *domain
 
 	summaries := make([]string, 0, len(chunks))
 	for idx, chunk := range chunks {
-		summary, err := u.requestSummary(ctx, kbID, chatModel, name, chunk)
+		summary, err := u.requestSummary(ctx, chatModel, name, chunk)
 		if err != nil {
 			u.logger.Error("Failed to generate summary for chunk", log.Int("chunk_index", idx), log.Error(err))
 			continue
@@ -247,7 +237,7 @@ func (u *LLMUsecase) SummaryNode(ctx context.Context, kbID string, model *domain
 
 	// Join all summaries and generate final summary
 	joined := strings.Join(summaries, "\n\n")
-	finalSummary, err := u.requestSummary(ctx, kbID, chatModel, name, joined)
+	finalSummary, err := u.requestSummary(ctx, chatModel, name, joined)
 	if err != nil {
 		u.logger.Error("Failed to generate final summary, using aggregated summaries", log.Error(err))
 		// Fallback: return the joined summaries directly
@@ -261,7 +251,7 @@ func (u *LLMUsecase) SummaryNode(ctx context.Context, kbID string, model *domain
 
 func (u *LLMUsecase) StreamSummaryNode(
 	ctx context.Context,
-	kbID string,
+	_ string,
 	model *domain.Model,
 	name, content string,
 	onChunk func(ctx context.Context, dataType, chunk string) error,
@@ -285,12 +275,12 @@ func (u *LLMUsecase) StreamSummaryNode(
 	}
 
 	if len(chunks) == 1 {
-		return u.streamSummary(ctx, kbID, chatModel, name, chunks[0], onChunk)
+		return u.streamSummary(ctx, chatModel, name, chunks[0], onChunk)
 	}
 
 	summaries := make([]string, 0, len(chunks))
 	for idx, chunk := range chunks {
-		summary, summaryErr := u.requestSummary(ctx, kbID, chatModel, name, chunk)
+		summary, summaryErr := u.requestSummary(ctx, chatModel, name, chunk)
 		if summaryErr != nil {
 			u.logger.Error("Failed to generate summary for chunk", log.Int("chunk_index", idx), log.Error(summaryErr))
 			continue
@@ -313,7 +303,7 @@ func (u *LLMUsecase) StreamSummaryNode(
 	}
 
 	joined := strings.Join(summaries, "\n\n")
-	if err := u.streamSummary(ctx, kbID, chatModel, name, joined, onChunk); err != nil {
+	if err := u.streamSummary(ctx, chatModel, name, joined, onChunk); err != nil {
 		u.logger.Error("Failed to generate final summary, using aggregated summaries", log.Error(err))
 		if len(joined) > 500 {
 			joined = joined[:500] + "..."
@@ -336,16 +326,11 @@ func (u *LLMUsecase) trimThinking(summary string) string {
 	return strings.TrimSpace(summary[endIndex+len("</think>"):])
 }
 
-func (u *LLMUsecase) requestSummary(ctx context.Context, kbID string, chatModel model.BaseChatModel, name, content string) (string, error) {
-	summaryPrompt, err := u.promptRepo.GetSummaryPrompt(ctx, kbID)
-	if err != nil {
-		return "", err
-	}
-
+func (u *LLMUsecase) requestSummary(ctx context.Context, chatModel model.BaseChatModel, name, content string) (string, error) {
 	summary, err := u.Generate(ctx, chatModel, []*schema.Message{
 		{
 			Role:    "system",
-			Content: summaryPrompt,
+			Content: domain.SystemDefaultSummaryPrompt,
 		},
 		{
 			Role:    "user",
@@ -360,22 +345,16 @@ func (u *LLMUsecase) requestSummary(ctx context.Context, kbID string, chatModel 
 
 func (u *LLMUsecase) streamSummary(
 	ctx context.Context,
-	kbID string,
 	chatModel model.BaseChatModel,
 	name, content string,
 	onChunk func(ctx context.Context, dataType, chunk string) error,
 ) error {
-	summaryPrompt, err := u.promptRepo.GetSummaryPrompt(ctx, kbID)
-	if err != nil {
-		return err
-	}
-
 	usage := schema.TokenUsage{}
 	filter := newThinkingStreamFilter()
 	return u.ChatWithAgent(ctx, chatModel, []*schema.Message{
 		{
 			Role:    "system",
-			Content: summaryPrompt,
+			Content: domain.SystemDefaultSummaryPrompt,
 		},
 		{
 			Role:    "user",

@@ -31,7 +31,7 @@ import {
   IconXiala,
 } from '@panda-wiki/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import DocAddByCustomText from '../../component/DocAddByCustomText';
 import KBSwitch from './KBSwitch';
 
@@ -80,12 +80,7 @@ const Catalog = ({
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { id = '' } = useParams();
-  const { pathname } = useLocation();
   const { kb_id = '' } = useAppSelector(state => state.config);
-
-  const isHistory = useMemo(() => {
-    return pathname.includes('/doc/editor/history');
-  }, [pathname]);
 
   const [data, setData] = useState<ITreeItem[]>([]);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
@@ -124,16 +119,12 @@ const Catalog = ({
       const targetGroup = groups.find(g => g.nav_id === targetNavId);
       const firstDocId = getFirstDocId(targetGroup?.list);
       if (firstDocId) {
-        if (isHistory) {
-          navigate(`/doc/editor/history/${firstDocId}`);
-        } else {
-          navigate(`/doc/editor/${firstDocId}`);
-        }
+        navigate(`/doc/editor/${firstDocId}`);
       } else {
         navigate('/doc/editor/space');
       }
     },
-    [nav_id, groups, dispatch, navigate, isHistory],
+    [nav_id, groups, dispatch, navigate],
   );
 
   const ImportContentWays = {
@@ -319,11 +310,7 @@ const Catalog = ({
               toggleFolder(item.id);
             } else {
               // if (edited) await save(true);
-              if (isHistory) {
-                navigate(`/doc/editor/history/${item.id}`);
-              } else {
-                navigate(`/doc/editor/${item.id}`);
-              }
+              navigate(`/doc/editor/${item.id}`);
             }
           }}
         >
@@ -584,11 +571,7 @@ const Catalog = ({
           if (node.type === 2) {
             await onSaveCurrentDoc?.();
             await onRefresh();
-            if (isHistory) {
-              navigate(`/doc/editor/history/${node.id}`);
-            } else {
-              navigate(`/doc/editor/${node.id}`);
-            }
+            navigate(`/doc/editor/${node.id}`);
           } else {
             await onRefresh();
           }

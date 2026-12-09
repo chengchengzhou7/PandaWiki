@@ -56,25 +56,34 @@ export const formatByte = (limit: number, decimals = 1) => {
   return `${size.toFixed(decimals)} ${units[unitIndex]}`;
 };
 
-export function generatePassword(length = 8) {
+export function generatePassword(length = 16) {
   const lowercase = 'abcdefghijklmnopqrstuvwxyz';
   const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const numbers = '0123456789';
 
-  const password: string[] = [
-    lowercase[Math.floor(Math.random() * lowercase.length)],
-    uppercase[Math.floor(Math.random() * uppercase.length)],
-    numbers[Math.floor(Math.random() * numbers.length)],
+  const random = new Uint32Array(1);
+  const randomIndex = (size: number) => {
+    const limit = 2 ** 32 - ((2 ** 32) % size);
+    do {
+      crypto.getRandomValues(random);
+    } while (random[0] >= limit);
+    return random[0] % size;
+  };
+
+  const password = [
+    lowercase[randomIndex(lowercase.length)],
+    uppercase[randomIndex(uppercase.length)],
+    numbers[randomIndex(numbers.length)],
   ];
 
   const allChars = lowercase + uppercase + numbers;
 
   for (let i = 3; i < length; i++) {
-    password.push(allChars[Math.floor(Math.random() * allChars.length)]);
+    password.push(allChars[randomIndex(allChars.length)]);
   }
 
   for (let i = password.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomIndex(i + 1);
     [password[i], password[j]] = [password[j], password[i]];
   }
   return password.join('');

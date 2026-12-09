@@ -67,18 +67,16 @@ const Header = () => {
     >
       <Bread />
       <Stack direction={'row'} alignItems={'center'} gap={2}>
-        <Button
-          size='small'
-          variant='contained'
-          color='dark'
-          onClick={() => {
-            if (wikiUrl) {
-              window.open(wikiUrl, '_blank');
-            }
-          }}
-        >
-          访问 Wiki 网站
-        </Button>
+        {kb_id && wikiUrl && (
+          <Button
+            size='small'
+            variant='contained'
+            color='dark'
+            onClick={() => window.open(wikiUrl, '_blank')}
+          >
+            访问 Wiki 网站
+          </Button>
+        )}
         <System />
         <Tooltip arrow title='退出登录'>
           <IconButton

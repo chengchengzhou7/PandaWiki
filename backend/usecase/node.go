@@ -163,8 +163,8 @@ func (u *NodeUsecase) NodeAction(ctx context.Context, req *domain.NodeActionReq)
 
 func (u *NodeUsecase) Update(ctx context.Context, req *domain.UpdateNodeReq, userId string) error {
 	if req.NavId != nil {
-		_, err := u.navRepo.GetById(ctx, *req.NavId)
-		if err != nil {
+		nav, err := u.navRepo.GetById(ctx, *req.NavId)
+		if err != nil || nav.KbID != req.KBID {
 			return errors.New("invalid nav_id")
 		}
 	}
@@ -236,19 +236,16 @@ func (u *NodeUsecase) GetNodeReleaseDetailByKBIDAndID(ctx context.Context, kbID,
 		node.PublisherAccount = account
 	}
 
-	if domain.GetBaseEditionLimitation(ctx).AllowNodeStats {
-		webApp, err := u.appRepo.GetOrCreateAppByKBIDAndType(ctx, kbID, domain.AppTypeWeb)
+	webApp, err := u.appRepo.GetOrCreateAppByKBIDAndType(ctx, kbID, domain.AppTypeWeb)
+	if err != nil {
+		return nil, err
+	}
+	if webApp.Settings.StatsSetting.PVEnable {
+		nodeStat, err := u.nodeRepo.GetNodeStatsByNodeId(ctx, nodeId)
 		if err != nil {
 			return nil, err
 		}
-
-		if webApp.Settings.StatsSetting.PVEnable {
-			nodeStat, err := u.nodeRepo.GetNodeStatsByNodeId(ctx, nodeId)
-			if err != nil {
-				return nil, err
-			}
-			node.PV = nodeStat.PV
-		}
+		node.PV = nodeStat.PV
 	}
 
 	if node.Meta.ContentType == domain.ContentTypeMD {
@@ -305,7 +302,7 @@ func (u *NodeUsecase) StreamSummaryNode(ctx context.Context, req *domain.NodeSum
 		return fmt.Errorf("stream summary only supports single node")
 	}
 
-	node, err := u.nodeRepo.GetNodeByID(ctx, req.IDs[0])
+	node, err := u.nodeRepo.GetByID(ctx, req.IDs[0], req.KBID)
 	if err != nil {
 		return fmt.Errorf("get latest node release failed: %w", err)
 	}
@@ -590,7 +587,7 @@ func (u *NodeUsecase) GetNodePermissionsByID(ctx context.Context, id, kbID strin
 
 func (u *NodeUsecase) ValidateNodePermissionsEdit(req v1.NodePermissionEditReq, edition consts.LicenseEdition) error {
 	if !slices.Contains([]consts.LicenseEdition{consts.LicenseEditionBusiness, consts.LicenseEditionEnterprise}, edition) {
-		if req.Permissions.Answerable == consts.NodeAccessPermPartial || req.Permissions.Visitable == consts.NodeAccessPermPartial || req.Permissions.Visible == consts.NodeAccessPermPartial {
+		if req.Permissions != nil && (req.Permissions.Answerable == consts.NodeAccessPermPartial || req.Permissions.Visitable == consts.NodeAccessPermPartial || req.Permissions.Visible == consts.NodeAccessPermPartial) {
 			return domain.ErrPermissionDenied
 		}
 		if req.AnswerableGroups != nil || req.VisitableGroups != nil || req.VisibleGroups != nil {
@@ -612,19 +609,19 @@ func (u *NodeUsecase) NodePermissionsEdit(ctx context.Context, req v1.NodePermis
 	}
 
 	if req.AnswerableGroups != nil {
-		if err := u.nodeRepo.UpdateNodeGroupByKbIDAndNodeIds(ctx, req.IDs, *req.AnswerableGroups, consts.NodePermNameAnswerable); err != nil {
+		if err := u.nodeRepo.UpdateNodeGroupByKbIDAndNodeIds(ctx, req.IDs, *req.AnswerableGroups, req.KbId, consts.NodePermNameAnswerable); err != nil {
 			return err
 		}
 	}
 
 	if req.VisibleGroups != nil {
-		if err := u.nodeRepo.UpdateNodeGroupByKbIDAndNodeIds(ctx, req.IDs, *req.VisibleGroups, consts.NodePermNameVisible); err != nil {
+		if err := u.nodeRepo.UpdateNodeGroupByKbIDAndNodeIds(ctx, req.IDs, *req.VisibleGroups, req.KbId, consts.NodePermNameVisible); err != nil {
 			return err
 		}
 	}
 
 	if req.VisitableGroups != nil {
-		if err := u.nodeRepo.UpdateNodeGroupByKbIDAndNodeIds(ctx, req.IDs, *req.VisitableGroups, consts.NodePermNameVisitable); err != nil {
+		if err := u.nodeRepo.UpdateNodeGroupByKbIDAndNodeIds(ctx, req.IDs, *req.VisitableGroups, req.KbId, consts.NodePermNameVisitable); err != nil {
 			return err
 		}
 	}

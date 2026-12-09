@@ -191,68 +191,52 @@ const CustomModal = ({
   };
 
   const handleInitComponents = (info: DomainAppDetailResp) => {
-    const mergeInfo = { ...info };
-    const web_app_landing_configs =
-      info.settings?.web_app_landing_configs || [];
-    if (web_app_landing_configs.length === 0) {
-      mergeInfo.settings = {
-        ...mergeInfo.settings,
-        web_app_landing_configs: [
+    const landingConfigs = info.settings?.web_app_landing_configs || [];
+    const newWebAppLandingConfigs = landingConfigs.length
+      ? landingConfigs.map(item => ({
+          id:
+            item.type === 'banner'
+              ? bannerRefId.current
+              : (item as WebAppLandingConfigWithId).id || uuidv4(),
+          type: item.type,
+          ...item[
+            TYPE_TO_CONFIG_LABEL[item.type as keyof typeof TYPE_TO_CONFIG_LABEL]
+          ],
+        }))
+      : [
           {
             type: 'banner',
             id: bannerRefId.current,
             ...DEFAULT_DATA.banner,
           } as WebAppLandingConfigWithId,
-        ],
-      };
-    } else {
-      const newWebAppLandingConfigs = web_app_landing_configs.map(item => {
-        return {
-          id:
-            item.type === 'banner'
-              ? bannerRefId.current
-              : (item as any).id || uuidv4(),
-          type: item.type,
-          ...(item as any)[
-            TYPE_TO_CONFIG_LABEL[item.type as keyof typeof TYPE_TO_CONFIG_LABEL]
-          ],
-        };
-      });
-
-      mergeInfo.settings = {
-        ...mergeInfo.settings,
+        ];
+    const mergeInfo = {
+      ...info,
+      settings: {
+        ...info.settings,
         web_app_landing_configs: newWebAppLandingConfigs,
-      };
+      },
+    };
 
-      setComponents(pre => {
-        let customComponents = newWebAppLandingConfigs.map(item => {
-          return {
-            ...COMPONENTS_MAP[item.type as keyof typeof COMPONENTS_MAP],
-            id: item.id,
-          };
-        });
-        // @ts-expect-error ignore
-        customComponents = [pre[0], ...customComponents, pre[pre.length - 1]];
-
-        if (propsComponents) {
-          customComponents = customComponents.map(item => ({
-            ...item,
-            hidden: !propsComponents?.includes(item.name),
-          }));
-        }
-        if ((disabledComponents || []).length > 0) {
-          customComponents = customComponents.map(item => ({
-            ...item,
-            disabled: disabledComponents?.includes(item.name) || false,
-          }));
-        }
-        setCurComponent(
-          customComponents.find(item => !item.disabled && !item.hidden) ||
-            customComponents[0],
-        );
-        return customComponents;
-      });
-    }
+    const customComponents = [
+      { ...COMPONENTS_MAP.header, id: uuidv4() },
+      ...newWebAppLandingConfigs.map(item => ({
+        ...COMPONENTS_MAP[item.type as keyof typeof COMPONENTS_MAP],
+        id: item.id,
+      })),
+      { ...COMPONENTS_MAP.footer, id: uuidv4() },
+    ].map(item => ({
+      ...item,
+      hidden: propsComponents
+        ? !propsComponents.includes(item.name)
+        : item.hidden,
+      disabled: disabledComponents?.includes(item.name) || item.disabled,
+    }));
+    setComponents(customComponents);
+    setCurComponent(
+      customComponents.find(item => !item.disabled && !item.hidden) ||
+        customComponents[0],
+    );
     dispatch(setAppPreviewData(mergeInfo));
   };
 

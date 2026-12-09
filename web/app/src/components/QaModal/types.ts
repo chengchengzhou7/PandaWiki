@@ -3,9 +3,7 @@ import { ChunkResultItem } from '@/assets/type';
 export interface ConversationItem {
   q: string;
   a: string;
-  score: number;
   update_time: string;
-  message_id: string;
   source: 'history' | 'chat';
   chunk_result: ChunkResultItem[];
   thinking_content: string;

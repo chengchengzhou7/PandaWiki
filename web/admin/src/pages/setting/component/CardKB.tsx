@@ -1,421 +1,66 @@
-import NoData from '@/assets/images/nodata.png';
 import {
   deleteApiV1KnowledgeBaseUserDelete,
   getApiV1KnowledgeBaseUserList,
-  patchApiV1KnowledgeBaseUserUpdate,
 } from '@/request/KnowledgeBase';
-import {
-  deleteApiProV1TokenDelete,
-  getApiProV1TokenList,
-  patchApiProV1TokenUpdate,
-  postApiProV1TokenCreate,
-} from '@/request/pro/ApiToken';
-import {
-  GithubComChaitinPandaWikiProApiTokenV1APITokenListItem,
-  GithubComChaitinPandaWikiProApiTokenV1CreateAPITokenReq,
-} from '@/request/pro/types';
-import {
-  ConstsUserKBPermission,
-  V1KBUserListItemResp,
-  V1KBUserUpdateReq,
-} from '@/request/types';
+import { ConstsUserRole, V1KBUserListItemResp } from '@/request/types';
 import { useAppSelector } from '@/store';
 import { setRefreshAdminRequest } from '@/store/slices/config';
-import { copyText } from '@/utils';
 import { Ellipsis, message, Modal } from '@ctzhian/ui';
-import { IconIcon_tool_close, IconTianjiachengyuan } from '@panda-wiki/icons';
-import { IconFuzhi } from '@panda-wiki/icons';
-import InfoIcon from '@mui/icons-material/Info';
+import { IconTianjiachengyuan } from '@panda-wiki/icons';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import {
+  Avatar,
   Box,
   Button,
-  MenuItem,
-  Select,
+  Chip,
+  IconButton,
   Stack,
-  TextField,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
   Tooltip,
+  Typography,
 } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import AddRole from './AddRole';
-import { Form, FormItem, SettingCardItem } from './Common';
-import {
-  PROFESSION_VERSION_PERMISSION,
-  BUSINESS_VERSION_PERMISSION,
-} from '@/constant/version';
+import { getSitePermissionLabel } from './sitePermissions';
 
-type ApiTokenPermission =
-  GithubComChaitinPandaWikiProApiTokenV1CreateAPITokenReq['permission'];
-
-function maskString(str: string) {
-  const start = str.slice(0, 6);
-  const end = str.slice(-6);
-  const middle = '*'.repeat(22);
-
-  return start + middle + end;
-}
-
-const ApiToken = () => {
-  const [addOpen, setAddOpen] = useState(false);
-  const { license, kb_id, user, kbDetail } = useAppSelector(
-    state => state.config,
-  );
-  const [apiTokenList, setApiTokenList] = useState<
-    GithubComChaitinPandaWikiProApiTokenV1APITokenListItem[]
-  >([]);
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm({
-    defaultValues: {
-      name: '',
-      perm: ConstsUserKBPermission.UserKBPermissionFullControl,
-    },
-  });
-  const isBusiness = useMemo(() => {
-    return BUSINESS_VERSION_PERMISSION.includes(license.edition!);
-  }, [license]);
-
-  const onDeleteApiToken = (id: string, name: string) => {
-    Modal.confirm({
-      title: '删除 API Token',
-      content: (
-        <>
-          确定删除{' '}
-          <Box component='span' sx={{ fontWeight: 700, color: 'text.primary' }}>
-            {name}
-          </Box>{' '}
-          这个 API Token 吗？
-        </>
-      ),
-      okButtonProps: {
-        color: 'error',
-      },
-      onOk: () => {
-        deleteApiProV1TokenDelete({
-          id,
-          kb_id,
-        }).then(() => {
-          message.success('删除成功');
-          getApiTokenList();
-        });
-      },
-    });
-  };
-
-  const onUpdateApiToken = (id: string, permission: ApiTokenPermission) => {
-    patchApiProV1TokenUpdate({
-      id,
-      kb_id,
-      permission,
-    }).then(() => {
-      message.success('更新成功');
-      getApiTokenList();
-    });
-  };
-
-  const onConfirmAdd = handleSubmit(data => {
-    postApiProV1TokenCreate({
-      kb_id,
-      name: data.name,
-      permission: data.perm as ApiTokenPermission,
-    }).then(() => {
-      getApiTokenList();
-      setAddOpen(false);
-    });
-  });
-
-  const getApiTokenList = () => {
-    getApiProV1TokenList({
-      kb_id,
-    }).then(res => {
-      setApiTokenList(res || []);
-    });
-  };
-
-  useEffect(() => {
-    if (!kb_id || !isBusiness) return;
-    getApiTokenList();
-  }, [kb_id, isBusiness]);
-
-  useEffect(() => {
-    if (!addOpen) reset();
-  }, [addOpen]);
-
-  return (
-    <SettingCardItem
-      title='API Token'
-      permission={BUSINESS_VERSION_PERMISSION}
-      extra={
-        <Stack direction={'row'} alignItems={'center'}>
-          <Button
-            color='primary'
-            size='small'
-            onClick={() => setAddOpen(true)}
-            sx={{ textTransform: 'none' }}
-          >
-            创建 API Token
-          </Button>
-        </Stack>
-      }
-    >
-      <Box
-        sx={{
-          borderRadius: '10px',
-          border: '1px solid',
-          borderColor: 'divider',
-          overflow: 'auto',
-          maxHeight: 300,
-        }}
-      >
-        {apiTokenList.map((it, idx) => (
-          <Stack
-            key={idx}
-            direction={'row'}
-            alignItems={'center'}
-            gap={3}
-            justifyContent={'space-between'}
-            sx={{
-              px: 2,
-              py: 1,
-              borderBottom: '1px solid',
-              borderColor: 'divider',
-              '&:last-of-type': {
-                borderBottom: 'none',
-              },
-            }}
-          >
-            <Stack
-              direction={'row'}
-              alignItems={'center'}
-              gap={2}
-              sx={{ flex: 1, minWidth: 0 }}
-            >
-              <Ellipsis sx={{ fontSize: 14 }}>{it.name}</Ellipsis>
-            </Stack>
-            <Stack
-              direction='row'
-              alignItems='center'
-              justifyContent='space-between'
-              gap={1}
-              sx={{
-                pt: 0.5,
-                px: 1,
-                bgcolor: 'background.paper3',
-                borderRadius: 1,
-                fontSize: 12,
-                color: 'text.tertiary',
-                width: 236,
-              }}
-            >
-              {maskString(it.token!)}
-              <IconFuzhi
-                sx={{
-                  cursor: 'pointer',
-                  fontSize: 16,
-                  '&:hover': { color: 'primary.main' },
-                }}
-                onClick={() => copyText(it.token!)}
-              />
-            </Stack>
-
-            <Stack direction={'row'} alignItems={'center'}>
-              <Select
-                size='small'
-                sx={{ width: 120 }}
-                value={it.permission}
-                disabled={!isBusiness || user.role !== 'admin'}
-                onChange={e =>
-                  onUpdateApiToken(it.id!, e.target.value as ApiTokenPermission)
-                }
-              >
-                <MenuItem
-                  value={ConstsUserKBPermission.UserKBPermissionFullControl}
-                >
-                  完全控制
-                </MenuItem>
-                <MenuItem
-                  value={ConstsUserKBPermission.UserKBPermissionDocManage}
-                >
-                  文档管理
-                </MenuItem>
-                <MenuItem
-                  value={ConstsUserKBPermission.UserKBPermissionDataOperate}
-                >
-                  数据运营
-                </MenuItem>
-              </Select>
-
-              <Tooltip
-                title={
-                  kbDetail?.perm !==
-                  ConstsUserKBPermission.UserKBPermissionFullControl
-                    ? '权限不足'
-                    : '商业版可用'
-                }
-                placement='top'
-                arrow
-              >
-                <InfoIcon
-                  sx={{
-                    color: 'text.secondary',
-                    fontSize: 14,
-                    ml: 1,
-                    visibility:
-                      !isBusiness ||
-                      kbDetail?.perm !==
-                        ConstsUserKBPermission.UserKBPermissionFullControl
-                        ? 'visible'
-                        : 'hidden',
-                  }}
-                />
-              </Tooltip>
-            </Stack>
-
-            <Tooltip title={user.role !== 'admin' && ''} placement='top' arrow>
-              <IconIcon_tool_close
-                sx={{
-                  fontSize: 16,
-                  cursor:
-                    !isBusiness ||
-                    kbDetail?.perm !==
-                      ConstsUserKBPermission.UserKBPermissionFullControl
-                      ? 'not-allowed'
-                      : 'pointer',
-                  color:
-                    !isBusiness ||
-                    kbDetail?.perm !==
-                      ConstsUserKBPermission.UserKBPermissionFullControl
-                      ? 'text.disabled'
-                      : 'error.main',
-                }}
-                onClick={() => {
-                  if (
-                    !isBusiness ||
-                    kbDetail?.perm !==
-                      ConstsUserKBPermission.UserKBPermissionFullControl
-                  )
-                    return;
-                  onDeleteApiToken(it.id!, it.name!);
-                }}
-              />
-            </Tooltip>
-          </Stack>
-        ))}
-
-        {apiTokenList.length === 0 && (
-          <Stack
-            alignItems={'center'}
-            sx={{ my: 2, fontSize: 14, color: 'text.tertiary' }}
-          >
-            <img src={NoData} width={104} />
-            <Box>暂无数据</Box>
-          </Stack>
-        )}
-      </Box>
-      <Modal
-        open={addOpen}
-        onCancel={() => setAddOpen(false)}
-        title='创建 API Token'
-        onOk={onConfirmAdd}
-      >
-        <Form vertical>
-          <FormItem label='API Token 备注' required>
-            <Controller
-              control={control}
-              name='name'
-              rules={{
-                required: 'API Token 备注不能为空',
-              }}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  fullWidth
-                  placeholder='请输入'
-                  helperText={errors.name?.message}
-                  error={!!errors.name}
-                />
-              )}
-            />
-          </FormItem>
-          <FormItem label='权限'>
-            <Controller
-              control={control}
-              name='perm'
-              render={({ field }) => {
-                return (
-                  <Select
-                    {...field}
-                    sx={{ height: 52 }}
-                    fullWidth
-                    onChange={e =>
-                      field.onChange(
-                        e.target.value as V1KBUserUpdateReq['perm'],
-                      )
-                    }
-                  >
-                    <MenuItem
-                      value={ConstsUserKBPermission.UserKBPermissionFullControl}
-                    >
-                      完全控制
-                    </MenuItem>
-
-                    <MenuItem
-                      value={ConstsUserKBPermission.UserKBPermissionDocManage}
-                    >
-                      文档管理
-                    </MenuItem>
-                    <MenuItem
-                      value={ConstsUserKBPermission.UserKBPermissionDataOperate}
-                    >
-                      数据运营
-                    </MenuItem>
-                  </Select>
-                );
-              }}
-            ></Controller>
-          </FormItem>
-        </Form>
-      </Modal>
-    </SettingCardItem>
-  );
-};
-
-const CardKB = () => {
-  const { kb_id, license } = useAppSelector(state => state.config);
+const SiteAccessControl = () => {
+  const { kb_id, user } = useAppSelector(state => state.config);
   const dispatch = useDispatch();
 
   const [addOpen, setAddOpen] = useState(false);
-  const [adminList, setAdminList] = useState<V1KBUserListItemResp[]>([]);
+  const [adminList, setAdminList] = useState<V1KBUserListItemResp[] | null>(null);
 
-  const getUserList = () => {
-    getApiV1KnowledgeBaseUserList({
-      kb_id,
-    }).then(res => {
-      setAdminList(res || []);
-    });
-  };
-
-  const isPro = useMemo(() => {
-    return PROFESSION_VERSION_PERMISSION.includes(license.edition!);
-  }, [license.edition]);
-
-  useEffect(() => {
+  const getUserList = useCallback(async () => {
     if (!kb_id) return;
-    getUserList();
+    try {
+      const users = await getApiV1KnowledgeBaseUserList({ kb_id });
+      setAdminList(users || []);
+    } catch {
+      // The request client displays the server error.
+    }
   }, [kb_id]);
 
   useEffect(() => {
+    getUserList();
+  }, [getUserList]);
+
+  useEffect(() => {
     dispatch(setRefreshAdminRequest(getUserList));
-  }, []);
+    return () => {
+      dispatch(setRefreshAdminRequest(() => {}));
+    };
+  }, [dispatch, getUserList]);
 
   const onDeleteUser = (id: string) => {
     Modal.confirm({
-      title: '删除管理员',
-      content: '确定删除该管理员吗？',
+      title: '移除站点管理员',
+      content: '确定移除该账号在本站的权限吗？',
       okButtonProps: {
         color: 'error',
       },
@@ -425,169 +70,198 @@ const CardKB = () => {
           user_id: id,
         }).then(() => {
           getUserList();
-          message.success('删除成功');
+          message.success('已移除本站权限');
         });
       },
     });
   };
 
-  const onUpdateUserPermission = (
-    id: string,
-    perm: V1KBUserUpdateReq['perm'],
-  ) => {
-    patchApiV1KnowledgeBaseUserUpdate({
-      kb_id,
-      user_id: id,
-      perm,
-    }).then(() => {
-      getUserList();
-      message.success('更新成功');
-    });
-  };
-
   return (
     <Box
+      component='section'
+      aria-labelledby='wiki-administrators-title'
       sx={{
-        width: 1000,
-        margin: 'auto',
-        pb: 4,
+        boxSizing: 'border-box',
+        width: '100%',
+        maxWidth: 880,
+        mx: 'auto',
+        px: { xs: 2, md: 4 },
+        py: 3,
       }}
     >
-      <SettingCardItem
-        title='Wiki 站管理员'
-        extra={
-          <Button
-            size='small'
-            startIcon={<IconTianjiachengyuan />}
-            onClick={() => setAddOpen(true)}
-            sx={{ color: 'primary.main' }}
-          >
-            添加 Wiki 站管理员
-          </Button>
-        }
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        alignItems={{ xs: 'flex-start', sm: 'center' }}
+        justifyContent='space-between'
+        gap={2}
+        sx={{ mb: 2.5 }}
       >
-        <Box
+        <Typography
+          component='h2'
+          id='wiki-administrators-title'
+          sx={{ fontSize: 20, fontWeight: 600 }}
+        >
+          Wiki 站管理员
+        </Typography>
+        <Button
+          size='small'
+          variant='contained'
+          disableElevation
+          startIcon={<IconTianjiachengyuan />}
+          disabled={adminList === null}
+          onClick={() => setAddOpen(true)}
+          sx={{ minHeight: 36, px: 1.75 }}
+        >
+          添加 Wiki 站管理员
+        </Button>
+      </Stack>
+
+      <Box
+        sx={{
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 2,
+          overflowX: 'auto',
+        }}
+      >
+        <Table
+          size='small'
+          aria-labelledby='wiki-administrators-title'
           sx={{
-            borderRadius: '10px',
-            border: '1px solid',
-            borderColor: 'divider',
-            overflow: 'auto',
-            maxHeight: 300,
+            tableLayout: 'fixed',
+            '& .MuiTableCell-root': {
+              borderColor: 'divider',
+              px: { xs: 1, sm: 2 },
+            },
+            '& .MuiTableCell-head': { color: 'text.secondary', fontWeight: 500 },
+            '& .MuiTableBody-root .MuiTableRow-root:last-child td': { borderBottom: 0 },
           }}
         >
-          {adminList.map((it, idx) => (
-            <Stack
-              key={idx}
-              direction={'row'}
-              alignItems={'center'}
-              gap={8}
-              justifyContent={'space-between'}
-              sx={{
-                px: 2,
-                py: 1,
-                borderBottom: '1px solid',
-                borderColor: 'divider',
-                '&:last-of-type': {
-                  borderBottom: 'none',
-                },
-              }}
-            >
-              <Stack
-                direction={'row'}
-                alignItems={'center'}
-                gap={2}
-                sx={{ flex: 1, minWidth: 0 }}
+          <TableHead sx={{ bgcolor: 'action.hover' }}>
+            <TableRow>
+              <TableCell scope='col'>账号</TableCell>
+              <TableCell scope='col' sx={{ width: { xs: '42%', sm: '30%' } }}>
+                本站权限
+              </TableCell>
+              <TableCell
+                scope='col'
+                align='center'
+                sx={{ width: { xs: 45, sm: 72 } }}
               >
-                {/* <Avatar sx={{ width: 20, height: 20 }} /> */}
-                <Ellipsis sx={{ fontSize: 14 }}>{it.account}</Ellipsis>
-              </Stack>
-
-              <Stack direction={'row'} alignItems={'center'}>
-                <Select
-                  size='small'
-                  sx={{ width: 180 }}
-                  value={it.perms}
-                  disabled={!isPro || it.role === 'admin'}
-                  onChange={e =>
-                    onUpdateUserPermission(
-                      it.id!,
-                      e.target.value as V1KBUserUpdateReq['perm'],
-                    )
-                  }
+                操作
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {adminList?.map(member => {
+              const isAdmin = member.role === ConstsUserRole.UserRoleAdmin;
+              const isCurrentUser = member.id === user.id;
+              const lockedReason = isAdmin
+                ? '超级管理员拥有所有站点的完全控制权限'
+                : '不能修改或移除自己的站点权限';
+              return (
+                <TableRow key={member.id} hover>
+                  <TableCell sx={{ py: 1.5 }}>
+                    <Stack direction='row' alignItems='center' gap={1.25}>
+                      <Avatar
+                        aria-hidden
+                        sx={{
+                          width: 32,
+                          height: 32,
+                          flexShrink: 0,
+                          display: { xs: 'none', sm: 'flex' },
+                          bgcolor: isAdmin ? 'primary.main' : 'action.selected',
+                          color: isAdmin ? 'primary.contrastText' : 'text.primary',
+                          fontSize: 13,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {Array.from(member.account || '?')[0].toLocaleUpperCase()}
+                      </Avatar>
+                      <Ellipsis
+                        sx={{ minWidth: 0, fontSize: 14, fontWeight: 500 }}
+                      >
+                        {member.account}
+                      </Ellipsis>
+                    </Stack>
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      size='small'
+                      label={
+                        isAdmin ? '超级管理员' : getSitePermissionLabel(member.perms)
+                      }
+                      color={isAdmin ? 'primary' : 'default'}
+                      variant={isAdmin ? 'outlined' : 'filled'}
+                      sx={{
+                        maxWidth: '100%',
+                        fontSize: 12,
+                        '& .MuiChip-label': { px: 0.75 },
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell align='center'>
+                    {isAdmin || isCurrentUser ? (
+                      <Tooltip title={lockedReason}>
+                        <LockOutlined
+                          aria-label={lockedReason}
+                          sx={{
+                            display: 'inline-block',
+                            verticalAlign: 'middle',
+                            color: 'text.disabled',
+                            fontSize: 16,
+                          }}
+                        />
+                      </Tooltip>
+                    ) : (
+                      <Tooltip title='移除本站权限'>
+                        <IconButton
+                          size='small'
+                          aria-label={`移除 ${member.account} 的本站权限`}
+                          onClick={() => onDeleteUser(member.id!)}
+                          sx={{ '&:hover': { color: 'error.main' } }}
+                        >
+                          <PersonRemoveOutlined sx={{ fontSize: 17 }} />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {!adminList?.length && (
+              <TableRow>
+                <TableCell
+                  colSpan={3}
+                  align='center'
+                  sx={{ py: 3, color: 'text.secondary' }}
                 >
-                  <MenuItem
-                    value={ConstsUserKBPermission.UserKBPermissionFullControl}
-                  >
-                    完全控制
-                  </MenuItem>
-                  <MenuItem
-                    value={ConstsUserKBPermission.UserKBPermissionDocManage}
-                  >
-                    文档管理
-                  </MenuItem>
-                  <MenuItem
-                    value={ConstsUserKBPermission.UserKBPermissionDataOperate}
-                  >
-                    数据运营
-                  </MenuItem>
-                </Select>
+                  {adminList === null ? '正在加载管理员…' : '暂无站点管理员'}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Box>
 
-                <Tooltip
-                  title={
-                    it.role === 'admin'
-                      ? '超级管理员不可被修改权限'
-                      : '专业版可用'
-                  }
-                  placement='top'
-                  arrow
-                >
-                  <InfoIcon
-                    sx={{
-                      color: 'text.secondary',
-                      fontSize: 14,
-                      ml: 1,
-                      visibility:
-                        !isPro || it.role === 'admin' ? 'visible' : 'hidden',
-                    }}
-                  />
-                </Tooltip>
-              </Stack>
-
-              <Tooltip
-                title={it.role === 'admin' ? '超级管理员不可被删除' : ''}
-                placement='top'
-                arrow
-              >
-                <IconIcon_tool_close
-                  sx={{
-                    fontSize: 16,
-                    cursor: it.role === 'admin' ? 'not-allowed' : 'pointer',
-                    color: it.role === 'admin' ? 'text.disabled' : 'error.main',
-                  }}
-                  onClick={() => {
-                    if (it.role === 'admin') return;
-                    onDeleteUser(it.id!);
-                  }}
-                />
-              </Tooltip>
-            </Stack>
-          ))}
-        </Box>
-      </SettingCardItem>
-
-      <ApiToken />
-
-      <AddRole
-        open={addOpen}
-        selectedIds={adminList.map(it => it.id!)}
-        onCancel={() => setAddOpen(false)}
-        onOk={() => {
-          getUserList();
-          setAddOpen(false);
-        }}
-      />
+      {adminList && (
+        <AddRole
+          open={addOpen}
+          administrators={adminList}
+          onCancel={() => setAddOpen(false)}
+          onOk={async () => {
+            await getUserList();
+            setAddOpen(false);
+          }}
+        />
+      )}
     </Box>
   );
+};
+
+const CardKB = () => {
+  const kbId = useAppSelector(state => state.config.kb_id);
+  return <SiteAccessControl key={kbId} />;
 };
 
 export default CardKB;

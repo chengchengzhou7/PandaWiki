@@ -19,7 +19,6 @@ type APIHandlers struct {
 	CrawlerHandler       *CrawlerHandler
 	CreationHandler      *CreationHandler
 	StatHandler          *StatHandler
-	CommentHandler       *CommentHandler
 	AuthV1Handler        *AuthV1Handler
 	NavHandler           *NavHandler
 }
@@ -39,7 +38,6 @@ var ProviderSet = wire.NewSet(
 	NewCrawlerHandler,
 	NewCreationHandler,
 	NewStatHandler,
-	NewCommentHandler,
 	NewAuthV1Handler,
 	NewNavHandler,
 

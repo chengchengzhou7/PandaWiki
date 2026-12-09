@@ -218,8 +218,6 @@ const Detail = ({
             currentPair.assistant = answerContent;
             currentPair.thinking_content = thinkingContent;
             currentPair.created_at = message.created_at;
-            // @ts-expect-error 类型不兼容
-            currentPair.info = message.info;
             pairs.push(currentPair as ChatConversationPair);
             currentPair = {};
           }
@@ -235,7 +233,6 @@ const Detail = ({
           image_paths: currentPair.image_paths,
           assistant: '',
           created_at: '',
-          info: { score: 0 },
         } as ChatConversationPair);
       }
 

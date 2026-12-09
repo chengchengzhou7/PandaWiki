@@ -51,8 +51,12 @@ func (u *WechatAppUsecase) Wechat(ctx context.Context, msg *wechat.ReceivedMessa
 	u.logger.Info("get userinfo success", log.Any("userinfo", userinfo))
 	wc.WeRepo = u.weRepo
 
-	useTextResponse := domain.GetBaseEditionLimitation(ctx).AllowAdvancedBot && (weChatAppAdvancedSetting != nil && weChatAppAdvancedSetting.TextResponseEnable)
+	advancedEnabled := domain.GetBaseEditionLimitation(ctx).AllowAdvancedBot && weChatAppAdvancedSetting != nil
+	useTextResponse := advancedEnabled && weChatAppAdvancedSetting.TextResponseEnable
 	disclaimerContent := u.AppUsecase.GetWebAppCopyright(ctx, KbId)
+	if advancedEnabled && weChatAppAdvancedSetting.DisclaimerContent != "" {
+		disclaimerContent = weChatAppAdvancedSetting.DisclaimerContent
+	}
 
 	// 发送消息给用户
 	err = wc.Wechat(*msg, getQA, userinfo, useTextResponse, disclaimerContent)

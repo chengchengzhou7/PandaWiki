@@ -151,7 +151,6 @@ func (h *UserHandler) GetUserInfo(c echo.Context) error {
 		ID:         user.ID,
 		Account:    user.Account,
 		Role:       user.Role,
-		IsToken:    authInfo.IsToken,
 		LastAccess: &user.LastAccess,
 		CreatedAt:  user.CreatedAt,
 	}
@@ -207,10 +206,6 @@ func (h *UserHandler) ResetPassword(c echo.Context) error {
 		return h.NewResponseWithError(c, "authInfo not found in context", nil)
 	}
 
-	if authInfo.IsToken {
-		return h.NewResponseWithError(c, "this api not support token call", nil)
-	}
-
 	user, err := h.usecase.GetUser(ctx, authInfo.UserId)
 	if err != nil {
 		return h.NewResponseWithError(c, "failed to get user", err)
@@ -262,10 +257,6 @@ func (h *UserHandler) DeleteUser(c echo.Context) error {
 	authInfo := domain.GetAuthInfoFromCtx(ctx)
 	if authInfo == nil {
 		return h.NewResponseWithError(c, "authInfo not found in context", nil)
-	}
-
-	if authInfo.IsToken {
-		return h.NewResponseWithError(c, "this api not support token call", nil)
 	}
 
 	if authInfo.UserId == req.UserID {

@@ -42,7 +42,7 @@ const approvedIPDialAttemptTimeout = 3 * time.Second
 
 const remoteDownloadTimeout = 2 * time.Minute
 
-// MaxUploadImageSize matches the public comment and question image limit.
+// MaxUploadImageSize matches the public question image limit.
 const MaxUploadImageSize int64 = 10 * 1024 * 1024
 
 func NewFileUsecase(logger *log.Logger, s3Client *s3.MinioClient, config *config.Config, systemSettingRepo *pg.SystemSettingRepo) *FileUsecase {

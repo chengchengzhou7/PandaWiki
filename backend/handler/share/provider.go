@@ -7,13 +7,13 @@ import (
 )
 
 type ShareHandler struct {
+	ShareMCPHandler          *ShareMCPHandler
 	ShareNodeHandler         *ShareNodeHandler
 	ShareNavHandler          *ShareNavHandler
 	ShareAppHandler          *ShareAppHandler
 	ShareChatHandler         *ShareChatHandler
 	ShareSitemapHandler      *ShareSitemapHandler
 	ShareStatHandler         *ShareStatHandler
-	ShareCommentHandler      *ShareCommentHandler
 	ShareAuthHandler         *ShareAuthHandler
 	ShareConversationHandler *ShareConversationHandler
 	ShareWechatHandler       *ShareWechatHandler
@@ -25,13 +25,13 @@ type ShareHandler struct {
 var ProviderSet = wire.NewSet(
 	captcha.NewCaptcha,
 
+	NewShareMCPHandler,
 	NewShareNodeHandler,
 	NewShareNavHandler,
 	NewShareAppHandler,
 	NewShareChatHandler,
 	NewShareSitemapHandler,
 	NewShareStatHandler,
-	NewShareCommentHandler,
 	NewShareAuthHandler,
 	NewShareConversationHandler,
 	NewShareWechatHandler,

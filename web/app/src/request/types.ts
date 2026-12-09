@@ -28,11 +28,6 @@ export enum DomainStatPageScene {
   StatPageSceneLogin = 4,
 }
 
-export enum DomainScoreType {
-  Like = 1,
-  DisLike = -1,
-}
-
 /** @format int32 */
 export enum DomainNodeType {
   NodeTypeFolder = 1,
@@ -63,13 +58,6 @@ export enum DomainMessageFrom {
 }
 
 /** @format int32 */
-export enum DomainCommentStatus {
-  CommentStatusReject = -1,
-  CommentStatusPending = 0,
-  CommentStatusAccepted = 1,
-}
-
-/** @format int32 */
 export enum DomainAppType {
   AppTypeWeb = 1,
   AppTypeWidget = 2,
@@ -83,15 +71,6 @@ export enum DomainAppType {
   AppTypeWecomAIBot = 10,
   AppTypeLarkBot = 11,
   AppTypeMcpServer = 12,
-}
-
-export enum ConstsWatermarkSetting {
-  /** 未开启水印 */
-  WatermarkDisabled = "",
-  /** 隐形水印 */
-  WatermarkHidden = "hidden",
-  /** 显性水印 */
-  WatermarkVisible = "visible",
 }
 
 export enum ConstsUserRole {
@@ -220,15 +199,6 @@ export enum ConstsCrawlerSource {
   CrawlerSourceConfluence = "confluence",
 }
 
-export enum ConstsCopySetting {
-  /** 无限制 */
-  CopySettingNone = "",
-  /** 增加内容尾巴 */
-  CopySettingAppend = "append",
-  /** 禁止复制内容 */
-  CopySettingDisabled = "disabled",
-}
-
 export enum ConstsAuthType {
   /** 无认证 */
   AuthTypeNull = "",
@@ -271,11 +241,6 @@ export interface ConstsRedeemCaptchaReq {
   token?: string;
 }
 
-export interface DomainAIFeedbackSettings {
-  ai_feedback_type?: string[];
-  is_enabled?: boolean;
-}
-
 export interface DomainAccessSettings {
   base_url?: string;
   enterprise_auth?: DomainEnterpriseAuth;
@@ -315,15 +280,12 @@ export interface DomainAppInfoResp {
 }
 
 export interface DomainAppSettings {
-  /** AI feedback */
-  ai_feedback_settings?: DomainAIFeedbackSettings;
   body_code?: string;
   btns?: unknown[];
   /** catalog settings */
   catalog_settings?: DomainCatalogSettings;
   contribute_settings?: DomainContributeSettings;
   conversation_setting?: DomainConversationSetting;
-  copy_setting?: "" | "append" | "disabled";
   /** seo */
   desc?: string;
   dingtalk_bot_client_id?: string;
@@ -331,13 +293,9 @@ export interface DomainAppSettings {
   /** DingTalkBot */
   dingtalk_bot_is_enabled?: boolean;
   dingtalk_bot_template_id?: string;
-  /** Disclaimer Settings */
-  disclaimer_settings?: DomainDisclaimerSettings;
   /** DisCordBot */
   discord_bot_is_enabled?: boolean;
   discord_bot_token?: string;
-  /** document feedback */
-  document_feedback_is_enabled?: boolean;
   feishu_bot_app_id?: string;
   feishu_bot_app_secret?: string;
   /** FeishuBot */
@@ -364,10 +322,6 @@ export interface DomainAppSettings {
   theme_mode?: string;
   /** nav */
   title?: string;
-  watermark_content?: string;
-  watermark_setting?: "" | "hidden" | "visible";
-  /** webapp comment settings */
-  web_app_comment_settings?: DomainWebAppCommentSettings;
   /** WebAppCustomStyle */
   web_app_custom_style?: DomainWebAppCustomSettings;
   /** WebAppLandingConfigs */
@@ -405,15 +359,12 @@ export interface DomainAppSettings {
 }
 
 export interface DomainAppSettingsResp {
-  /** AI feedback */
-  ai_feedback_settings?: DomainAIFeedbackSettings;
   body_code?: string;
   btns?: unknown[];
   /** catalog settings */
   catalog_settings?: DomainCatalogSettings;
   contribute_settings?: DomainContributeSettings;
   conversation_setting?: DomainConversationSetting;
-  copy_setting?: ConstsCopySetting;
   /** seo */
   desc?: string;
   dingtalk_bot_client_id?: string;
@@ -421,13 +372,9 @@ export interface DomainAppSettingsResp {
   /** DingTalkBot */
   dingtalk_bot_is_enabled?: boolean;
   dingtalk_bot_template_id?: string;
-  /** Disclaimer Settings */
-  disclaimer_settings?: DomainDisclaimerSettings;
   /** DisCordBot */
   discord_bot_is_enabled?: boolean;
   discord_bot_token?: string;
-  /** document feedback */
-  document_feedback_is_enabled?: boolean;
   feishu_bot_app_id?: string;
   feishu_bot_app_secret?: string;
   /** FeishuBot */
@@ -454,10 +401,6 @@ export interface DomainAppSettingsResp {
   theme_mode?: string;
   /** nav */
   title?: string;
-  watermark_content?: string;
-  watermark_setting?: ConstsWatermarkSetting;
-  /** webapp comment settings */
-  web_app_comment_settings?: DomainWebAppCommentSettings;
   /** WebAppCustomStyle */
   web_app_custom_style?: DomainWebAppCustomSettings;
   /** WebApp Landing Settings */
@@ -610,41 +553,6 @@ export interface DomainCommentConfig {
   type?: string;
 }
 
-export interface DomainCommentInfo {
-  auth_user_id?: number;
-  /** avatar */
-  avatar?: string;
-  email?: string;
-  remote_ip?: string;
-  user_name?: string;
-}
-
-export interface DomainCommentListItem {
-  content?: string;
-  created_at?: string;
-  id?: string;
-  info?: DomainCommentInfo;
-  /** ip地址 */
-  ip_address?: DomainIPAddress;
-  node_id?: string;
-  /** 文档标题 */
-  node_name?: string;
-  node_type?: number;
-  root_id?: string;
-  /** status : -1 reject 0 pending 1 accept */
-  status?: DomainCommentStatus;
-}
-
-export interface DomainCommentReq {
-  captcha_token?: string;
-  content: string;
-  node_id: string;
-  parent_id?: string;
-  pic_urls: string[];
-  root_id?: string;
-  user_name?: string;
-}
-
 export interface DomainCompleteReq {
   /** For FIM (Fill in Middle) style completion */
   prefix?: string;
@@ -674,8 +582,6 @@ export interface DomainConversationListItem {
   app_name?: string;
   app_type?: DomainAppType;
   created_at?: string;
-  /** 用户反馈信息 */
-  feedback_info?: DomainFeedBackInfo;
   id?: string;
   /** 用户信息 */
   info?: DomainConversationInfo;
@@ -692,8 +598,6 @@ export interface DomainConversationMessage {
   created_at?: string;
   id?: string;
   image_paths?: string[];
-  /** feedbackinfo */
-  info?: DomainFeedBackInfo;
   kb_id?: string;
   model?: string;
   /** parent_id */
@@ -705,22 +609,6 @@ export interface DomainConversationMessage {
   remote_ip?: string;
   role?: SchemaRoleType;
   total_tokens?: number;
-}
-
-export interface DomainConversationMessageListItem {
-  app_id?: string;
-  app_type?: DomainAppType;
-  conversation_id?: string;
-  /** userInfo */
-  conversation_info?: DomainConversationInfo;
-  created_at?: string;
-  id?: string;
-  /** feedbackInfo */
-  info?: DomainFeedBackInfo;
-  ip_address?: DomainIPAddress;
-  question?: string;
-  /** stats */
-  remote_ip?: string;
 }
 
 export interface DomainConversationReference {
@@ -784,10 +672,6 @@ export interface DomainDirDocConfig {
   title_color?: string;
 }
 
-export interface DomainDisclaimerSettings {
-  content?: string;
-}
-
 export interface DomainEnterpriseAuth {
   enabled?: boolean;
 }
@@ -810,26 +694,6 @@ export interface DomainFeatureConfig {
     name?: string;
   }[];
   title?: string;
-  type?: string;
-}
-
-export interface DomainFeedBackInfo {
-  feedback_content?: string;
-  feedback_type?: string;
-  score?: DomainScoreType;
-}
-
-export interface DomainFeedbackRequest {
-  conversation_id?: string;
-  /**
-   * 限制内容长度
-   * @maxLength 200
-   */
-  feedback_content?: string;
-  message_id: string;
-  /** -1 踩 ,0 1 赞成 */
-  score?: DomainScoreType;
-  /** 内容不准确，没有帮助，....... */
   type?: string;
 }
 
@@ -1179,11 +1043,6 @@ export interface DomainPWResponse {
   success?: boolean;
 }
 
-export interface DomainPaginatedResultArrayDomainConversationMessageListItem {
-  data?: DomainConversationMessageListItem[];
-  total?: number;
-}
-
 export interface DomainProviderModelListItem {
   model?: string;
 }
@@ -1219,20 +1078,6 @@ export interface DomainResponse {
   data?: unknown;
   message?: string;
   success?: boolean;
-}
-
-export interface DomainShareCommentListItem {
-  content?: string;
-  created_at?: string;
-  id?: string;
-  info?: DomainCommentInfo;
-  /** ip地址 */
-  ip_address?: DomainIPAddress;
-  kb_id?: string;
-  node_id?: string;
-  parent_id?: string;
-  pic_urls?: string[];
-  root_id?: string;
 }
 
 export interface DomainShareConversationDetailResp {
@@ -1384,15 +1229,8 @@ export interface DomainUserInfo {
 
 export interface DomainWeChatAppAdvancedSetting {
   disclaimer_content?: string;
-  feedback_enable?: boolean;
-  feedback_type?: string[];
   prompt?: string;
   text_response_enable?: boolean;
-}
-
-export interface DomainWebAppCommentSettings {
-  is_enable?: boolean;
-  moderation_enable?: boolean;
 }
 
 export interface DomainWebAppCustomSettings {
@@ -1574,11 +1412,6 @@ export interface GocapVerificationResult {
   token?: string;
 }
 
-export interface ShareShareCommentLists {
-  data?: DomainShareCommentListItem[];
-  total?: number;
-}
-
 export interface V1AuthGitHubReq {
   kb_id?: string;
   redirect_url?: string;
@@ -1608,11 +1441,6 @@ export interface V1AuthSetReq {
   kb_id?: string;
   proxy?: string;
   source_type: "github";
-}
-
-export interface V1CommentLists {
-  data?: DomainCommentListItem[];
-  total?: number;
 }
 
 export interface V1ConversationListItems {
@@ -1817,15 +1645,6 @@ export interface V1ResetPasswordReq {
   new_password: string;
 }
 
-export interface V1ShareFileUploadUrlReq {
-  captcha_token: string;
-  url: string;
-}
-
-export interface V1ShareFileUploadUrlResp {
-  key?: string;
-}
-
 export interface V1ShareNodeDetailResp {
   content?: string;
   created_at?: string;
@@ -1883,8 +1702,6 @@ export interface V1UserListResp {
 
 export interface V1WechatAppInfoResp {
   disclaimer_content?: string;
-  feedback_enable?: boolean;
-  feedback_type?: string[];
   wechat_app_is_enabled?: boolean;
 }
 
@@ -1935,20 +1752,6 @@ export interface GetApiV1AuthGetParams {
     | "mcp_server";
 }
 
-export interface GetApiV1CommentParams {
-  kb_id: string;
-  /** @min 1 */
-  page: number;
-  /** @min 1 */
-  per_page: number;
-  /** @format int32 */
-  status?: -1 | 0 | 1;
-}
-
-export interface DeleteApiV1CommentListParams {
-  ids?: string[];
-}
-
 export interface GetApiV1ConversationParams {
   app_id?: string;
   kb_id: string;
@@ -1963,19 +1766,6 @@ export interface GetApiV1ConversationParams {
 export interface GetApiV1ConversationDetailParams {
   id: string;
   kb_id: string;
-}
-
-export interface GetApiV1ConversationMessageDetailParams {
-  id: string;
-  kb_id: string;
-}
-
-export interface GetApiV1ConversationMessageListParams {
-  kb_id: string;
-  /** @min 1 */
-  page: number;
-  /** @min 1 */
-  per_page: number;
 }
 
 export interface PostApiV1FileUploadPayload {
@@ -2119,11 +1909,6 @@ export interface PostShareV1ChatMessageParams {
 export interface PostShareV1ChatWidgetParams {
   /** app type */
   app_type: string;
-}
-
-export interface GetShareV1CommentListParams {
-  /** nodeID */
-  id: string;
 }
 
 export interface PostShareV1CommonFileUploadPayload {

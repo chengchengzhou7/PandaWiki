@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -101,18 +102,22 @@ func (u *AppUsecase) ValidateUpdateApp(ctx context.Context, id string, req *doma
 	if err != nil {
 		return err
 	}
-
-	limitation := domain.GetBaseEditionLimitation(ctx)
-	if !limitation.AllowCopyProtection && app.Settings.CopySetting != req.Settings.CopySetting {
+	if app.KBID != req.KbID {
 		return domain.ErrPermissionDenied
 	}
-
-	if !limitation.AllowWatermark {
-		if app.Settings.WatermarkSetting != req.Settings.WatermarkSetting || app.Settings.WatermarkContent != req.Settings.WatermarkContent {
-			return domain.ErrPermissionDenied
-		}
+	if req.Settings == nil {
+		return nil
 	}
 
+	if app.Type == domain.AppTypeMcpServer {
+		return validateMCPSettings(&req.Settings.MCPServerSettings)
+	}
+
+	limitation := domain.GetBaseEditionLimitation(ctx)
+	if app.Type == domain.AppTypeOpenAIAPI && req.Settings.OpenAIAPIBotSettings.IsEnabled &&
+		strings.TrimSpace(req.Settings.OpenAIAPIBotSettings.SecretKey) == "" {
+		return domain.ErrPermissionDenied
+	}
 	if !limitation.AllowAdvancedBot {
 		if req.Settings.WeChatAppAdvancedSetting.Prompt == "" {
 			req.Settings.WeChatAppAdvancedSetting.Prompt = domain.SystemDefaultPrompt
@@ -127,17 +132,11 @@ func (u *AppUsecase) ValidateUpdateApp(ctx context.Context, id string, req *doma
 			return domain.ErrPermissionDenied
 		}
 
-		if app.Settings.WeChatAppAdvancedSetting.FeedbackEnable != req.Settings.WeChatAppAdvancedSetting.FeedbackEnable ||
-			app.Settings.WeChatAppAdvancedSetting.TextResponseEnable != req.Settings.WeChatAppAdvancedSetting.TextResponseEnable ||
+		if app.Settings.WeChatAppAdvancedSetting.TextResponseEnable != req.Settings.WeChatAppAdvancedSetting.TextResponseEnable ||
 			app.Settings.WeChatAppAdvancedSetting.Prompt != req.Settings.WeChatAppAdvancedSetting.Prompt ||
-			!slices.Equal(app.Settings.WeChatAppAdvancedSetting.FeedbackType, req.Settings.WeChatAppAdvancedSetting.FeedbackType) ||
 			app.Settings.WeChatAppAdvancedSetting.DisclaimerContent != req.Settings.WeChatAppAdvancedSetting.DisclaimerContent {
 			return domain.ErrPermissionDenied
 		}
-	}
-
-	if !limitation.AllowCommentAudit && app.Settings.WebAppCommentSettings.ModerationEnable != req.Settings.WebAppCommentSettings.ModerationEnable {
-		return domain.ErrPermissionDenied
 	}
 
 	if !limitation.AllowOpenAIBotSettings {
@@ -150,17 +149,13 @@ func (u *AppUsecase) ValidateUpdateApp(ctx context.Context, id string, req *doma
 		if app.Settings.WidgetBotSettings.CopyrightHideEnabled != req.Settings.WidgetBotSettings.CopyrightHideEnabled || app.Settings.WidgetBotSettings.CopyrightInfo != req.Settings.WidgetBotSettings.CopyrightInfo {
 			return domain.ErrPermissionDenied
 		}
-		if app.Settings.ConversationSetting.CopyrightHideEnabled != req.Settings.ConversationSetting.CopyrightHideEnabled {
-			return domain.ErrPermissionDenied
-		}
-		if req.Settings.ConversationSetting.CopyrightInfo != domain.SettingCopyrightInfo && app.Settings.ConversationSetting.CopyrightInfo != req.Settings.ConversationSetting.CopyrightInfo {
-			req.Settings.ConversationSetting.CopyrightInfo = domain.SettingCopyrightInfo
-		}
-	}
-
-	if !limitation.AllowMCPServer {
-		if app.Settings.MCPServerSettings.IsEnabled != req.Settings.MCPServerSettings.IsEnabled {
-			return domain.ErrPermissionDenied
+		if app.Type != domain.AppTypeWeb {
+			if app.Settings.ConversationSetting.CopyrightHideEnabled != req.Settings.ConversationSetting.CopyrightHideEnabled {
+				return domain.ErrPermissionDenied
+			}
+			if req.Settings.ConversationSetting.CopyrightInfo != domain.SettingCopyrightInfo && app.Settings.ConversationSetting.CopyrightInfo != req.Settings.ConversationSetting.CopyrightInfo {
+				req.Settings.ConversationSetting.CopyrightInfo = domain.SettingCopyrightInfo
+			}
 		}
 	}
 
@@ -168,8 +163,10 @@ func (u *AppUsecase) ValidateUpdateApp(ctx context.Context, id string, req *doma
 }
 
 func (u *AppUsecase) UpdateApp(ctx context.Context, id string, appRequest *domain.UpdateAppReq) error {
-	if err := u.handleBotAuths(ctx, id, appRequest.Settings); err != nil {
-		return err
+	if appRequest.Settings != nil {
+		if err := u.handleBotAuths(ctx, id, appRequest.Settings); err != nil {
+			return err
+		}
 	}
 
 	if err := u.repo.UpdateApp(ctx, id, appRequest.KbID, appRequest); err != nil {
@@ -215,47 +212,19 @@ func (u *AppUsecase) getQAFunc(kbID string, appType domain.AppType) bot.GetQAFun
 		if err != nil {
 			return nil, err
 		}
-		// check ai feedback. --> default is open
-		appinfo, err := u.GetAppDetailByKBIDAndAppType(ctx, kbID, domain.AppTypeWeb)
-		if err != nil {
-			u.logger.Error("wechat GetAppDetailByKBIDAndAppType failed", log.Error(err))
-		}
-
-		var feedback = "\n\n---  \n\n本回答由 PandaWiki 基于 AI 生成，仅供参考。\n[👍 满意](%s) | [👎 不满意](%s)"
-		var likeUrl = "%s/feedback?score=1&message_id=%s"
-		var dislikeUrl = "%s/feedback?score=-1&message_id=%s"
-		var messageId string
-		var kb *domain.KnowledgeBase
-
-		if appinfo.Settings.AIFeedbackSettings.AIFeedbackIsEnabled == nil || *appinfo.Settings.AIFeedbackSettings.AIFeedbackIsEnabled { // open
-			kb, err = u.chatUsecase.llmUsecase.kbRepo.GetKnowledgeBaseByID(ctx, kbID)
-			if err != nil {
-				u.logger.Error("wechat GetKnowledgeBaseByID failed", log.Error(err))
-			}
-
-		}
-
 		contentCh := make(chan string, 10)
 		go func() {
 			defer close(contentCh)
 			for event := range eventCh {
-				if event.Type == "done" || event.Type == "error" {
-					break
-				}
-				if event.Type == "data" {
+				switch event.Type {
+				case "done":
+					contentCh <- "\n\n---\n\n" + defaultWebAppCopyright
+					return
+				case "error":
+					return
+				case "data":
 					contentCh <- event.Content
 				}
-				if event.Type == "message_id" {
-					messageId = event.Content
-				}
-			}
-			// check again
-			// contact --> send
-			if kb != nil && (appinfo.Settings.AIFeedbackSettings.AIFeedbackIsEnabled == nil || *appinfo.Settings.AIFeedbackSettings.AIFeedbackIsEnabled) { // open
-				like := fmt.Sprintf(likeUrl, kb.AccessSettings.BaseURL, messageId)
-				dislike := fmt.Sprintf(dislikeUrl, kb.AccessSettings.BaseURL, messageId)
-				feedback_data := fmt.Sprintf(feedback, like, dislike)
-				contentCh <- feedback_data
 			}
 		}()
 		return contentCh, nil
@@ -433,6 +402,24 @@ func (u *AppUsecase) DeleteApp(ctx context.Context, id, kbID string) error {
 	return u.repo.DeleteApp(ctx, id, kbID)
 }
 
+func (u *AppUsecase) GetAdminAppDetail(ctx context.Context, kbID string, appType domain.AppType) (*domain.AppDetailResp, error) {
+	perm, err := u.kbRepo.GetKBPermByUserId(ctx, kbID)
+	if err != nil {
+		return nil, err
+	}
+	if perm != consts.UserKBPermissionFullControl && perm != consts.UserKBPermissionDocManage {
+		return nil, domain.ErrPermissionDenied
+	}
+	app, err := u.GetAppDetailByKBIDAndAppType(ctx, kbID, appType)
+	if err != nil {
+		return nil, err
+	}
+	if perm == consts.UserKBPermissionDocManage {
+		return u.SanitizeAppDetailForDocManage(app), nil
+	}
+	return app, nil
+}
+
 // GetLarkBotClient returns the Lark bot client for a given app ID
 // This is used to access the event handler for HTTP callbacks
 func (u *AppUsecase) GetLarkBotClient(appID string) (*lark.LarkClient, bool) {
@@ -536,25 +523,16 @@ func (u *AppUsecase) GetAppDetailByKBIDAndAppType(ctx context.Context, kbID stri
 		FooterSettings: app.Settings.FooterSettings,
 		// widget bot settings
 		WidgetBotSettings: app.Settings.WidgetBotSettings,
-		// webapp comment settings
-		WebAppCommentSettings: app.Settings.WebAppCommentSettings,
-		// document feedback
-		DocumentFeedBackIsEnabled: app.Settings.DocumentFeedBackIsEnabled,
-		// AI Feedback
-		AIFeedbackSettings: app.Settings.AIFeedbackSettings,
+
 		// WebApp Custom Settings
 		WebAppCustomSettings: app.Settings.WebAppCustomSettings,
 		// openai api settings
 		OpenAIAPIBotSettings: app.Settings.OpenAIAPIBotSettings,
-		// disclaimer settings
-		DisclaimerSettings: app.Settings.DisclaimerSettings,
+
 		// webapp landing settings
 		WebAppLandingConfigs: webAppLandingConfigs,
 		WebAppLandingTheme:   app.Settings.WebAppLandingTheme,
 
-		WatermarkContent:    app.Settings.WatermarkContent,
-		WatermarkSetting:    app.Settings.WatermarkSetting,
-		CopySetting:         app.Settings.CopySetting,
 		ContributeSettings:  app.Settings.ContributeSettings,
 		HomePageSetting:     app.Settings.HomePageSetting,
 		ConversationSetting: app.Settings.ConversationSetting,
@@ -565,15 +543,11 @@ func (u *AppUsecase) GetAppDetailByKBIDAndAppType(ctx context.Context, kbID stri
 		StatsSetting:      app.Settings.StatsSetting,
 	}
 
-	if !domain.GetBaseEditionLimitation(ctx).AllowCustomCopyright {
+	if app.Type != domain.AppTypeWeb && !domain.GetBaseEditionLimitation(ctx).AllowCustomCopyright {
 		appDetailResp.Settings.ConversationSetting.CopyrightHideEnabled = false
 		appDetailResp.Settings.ConversationSetting.CopyrightInfo = domain.SettingCopyrightInfo
 	}
 
-	// init ai feedback string
-	if app.Settings.AIFeedbackSettings.AIFeedbackType == nil {
-		appDetailResp.Settings.AIFeedbackSettings.AIFeedbackType = []string{"内容不准确", "没有帮助", "其他"}
-	}
 	if appDetailResp.Settings.HomePageSetting == "" {
 		appDetailResp.Settings.HomePageSetting = consts.HomePageSettingDoc
 	}
@@ -609,12 +583,10 @@ func (u *AppUsecase) SanitizeAppDetailForDocManage(app *domain.AppDetailResp) *d
 	}
 
 	sanitized.Settings = domain.AppSettingsResp{
-		ThemeMode:           app.Settings.ThemeMode,
-		ThemeAndStyle:       app.Settings.ThemeAndStyle,
-		CatalogSettings:     app.Settings.CatalogSettings,
-		WatermarkContent:    app.Settings.WatermarkContent,
-		WatermarkSetting:    app.Settings.WatermarkSetting,
-		CopySetting:         app.Settings.CopySetting,
+		ThemeMode:       app.Settings.ThemeMode,
+		ThemeAndStyle:   app.Settings.ThemeAndStyle,
+		CatalogSettings: app.Settings.CatalogSettings,
+
 		ContributeSettings:  app.Settings.ContributeSettings,
 		ConversationSetting: app.Settings.ConversationSetting,
 		HomePageSetting:     app.Settings.HomePageSetting,
@@ -707,48 +679,27 @@ func (u *AppUsecase) ShareGetWebAppInfo(ctx context.Context, kbID string, authId
 			CatalogSettings: app.Settings.CatalogSettings,
 			// footer settings
 			FooterSettings: app.Settings.FooterSettings,
-			// widget bot settings
-			WebAppCommentSettings: app.Settings.WebAppCommentSettings,
-			// document feedback
-			DocumentFeedBackIsEnabled: app.Settings.DocumentFeedBackIsEnabled,
-			// AI Feedback
-			AIFeedbackSettings: app.Settings.AIFeedbackSettings,
+
 			// WebApp Custom Settings
 			WebAppCustomSettings: app.Settings.WebAppCustomSettings,
-			// Disclaimer Settings
-			DisclaimerSettings: app.Settings.DisclaimerSettings,
+
 			// WebApp Landing Settings
 			WebAppLandingConfigs: webAppLandingConfigs,
 			WebAppLandingTheme:   app.Settings.WebAppLandingTheme,
 
-			WatermarkContent:    app.Settings.WatermarkContent,
-			WatermarkSetting:    app.Settings.WatermarkSetting,
-			CopySetting:         app.Settings.CopySetting,
 			ContributeSettings:  app.Settings.ContributeSettings,
 			HomePageSetting:     app.Settings.HomePageSetting,
 			ConversationSetting: app.Settings.ConversationSetting,
 			StatsSetting:        app.Settings.StatsSetting,
 		},
 	}
-	// init ai feedback string
-	if app.Settings.AIFeedbackSettings.AIFeedbackType == nil {
-		appInfo.Settings.AIFeedbackSettings.AIFeedbackType = []string{"内容不准确", "没有帮助", "其他"}
-	}
 	if app.Settings.HomePageSetting == "" {
 		appInfo.Settings.HomePageSetting = consts.HomePageSettingDoc
 	}
 	showBrand := true
-	defaultDisclaimer := defaultWebAppCopyright
 
 	if !domain.GetBaseEditionLimitation(ctx).AllowCustomCopyright {
 		appInfo.Settings.WebAppCustomSettings.ShowBrandInfo = &showBrand
-		appInfo.Settings.DisclaimerSettings.Content = &defaultDisclaimer
-		appInfo.Settings.ConversationSetting.CopyrightHideEnabled = false
-		appInfo.Settings.ConversationSetting.CopyrightInfo = domain.SettingCopyrightInfo
-	} else {
-		if appInfo.Settings.DisclaimerSettings.Content == nil {
-			appInfo.Settings.DisclaimerSettings.Content = &defaultDisclaimer
-		}
 	}
 
 	return appInfo, nil
@@ -827,8 +778,7 @@ func (u *AppUsecase) GetWechatAppInfo(ctx context.Context, kbID string) (*v1.Wec
 	}
 
 	if domain.GetBaseEditionLimitation(ctx).AllowAdvancedBot {
-		resp.FeedbackEnable = wechatApp.Settings.WeChatAppAdvancedSetting.FeedbackEnable
-		resp.FeedbackType = wechatApp.Settings.WeChatAppAdvancedSetting.FeedbackType
+
 		resp.DisclaimerContent = wechatApp.Settings.WeChatAppAdvancedSetting.DisclaimerContent
 	}
 

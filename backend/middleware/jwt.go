@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 	echoMiddleware "github.com/labstack/echo-jwt/v4"
@@ -25,10 +24,9 @@ type JWTMiddleware struct {
 	jwtMiddleware  echo.MiddlewareFunc
 	logger         *log.Logger
 	userAccessRepo *pg.UserAccessRepository
-	apiTokenRepo   *pg.APITokenRepo
 }
 
-func NewJWTMiddleware(config *config.Config, logger *log.Logger, userAccessRepo *pg.UserAccessRepository, apiTokenRepo *pg.APITokenRepo) *JWTMiddleware {
+func NewJWTMiddleware(config *config.Config, logger *log.Logger, userAccessRepo *pg.UserAccessRepository) *JWTMiddleware {
 	jwtMiddleware := echoMiddleware.WithConfig(echoMiddleware.Config{
 		SigningKey: []byte(config.Auth.JWT.Secret),
 		ErrorHandler: func(c echo.Context, err error) error {
@@ -44,69 +42,23 @@ func NewJWTMiddleware(config *config.Config, logger *log.Logger, userAccessRepo 
 		jwtMiddleware:  jwtMiddleware,
 		logger:         logger.WithModule("middleware.jwt"),
 		userAccessRepo: userAccessRepo,
-		apiTokenRepo:   apiTokenRepo,
 	}
 }
 
 func (m *JWTMiddleware) Authorize(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c echo.Context) error {
-		authHeader := c.Request().Header.Get("Authorization")
-		if strings.HasPrefix(authHeader, "Bearer ") {
-			token := strings.TrimPrefix(authHeader, "Bearer ")
+	return m.jwtMiddleware(func(c echo.Context) error {
+		if userID, ok := m.MustGetUserID(c); ok {
+			ctx := context.WithValue(c.Request().Context(), domain.CtxAuthInfoKey, &domain.CtxAuthInfo{
+				UserId: userID,
+			})
 
-			if !strings.Contains(token, ".") {
-				return m.validateAPIToken(c, token, next)
-			}
+			req := c.Request().WithContext(ctx)
+			c.SetRequest(req)
+
+			m.userAccessRepo.UpdateAccessTime(userID)
 		}
-
-		return m.jwtMiddleware(func(c echo.Context) error {
-			if userID, ok := m.MustGetUserID(c); ok {
-				ctx := context.WithValue(c.Request().Context(), domain.CtxAuthInfoKey, &domain.CtxAuthInfo{
-					IsToken:    false,
-					Permission: consts.UserKBPermissionNull,
-					UserId:     userID,
-				})
-
-				req := c.Request().WithContext(ctx)
-				c.SetRequest(req)
-
-				m.userAccessRepo.UpdateAccessTime(userID)
-			}
-			return next(c)
-		})(c)
-	}
-}
-
-// validateAPIToken validates API token and sets user context
-func (m *JWTMiddleware) validateAPIToken(c echo.Context, token string, next echo.HandlerFunc) error {
-	if m.apiTokenRepo == nil {
-		m.logger.Debug("API token repository not available")
-		return c.JSON(http.StatusUnauthorized, domain.PWResponse{
-			Success: false,
-			Message: "Unauthorized",
-		})
-	}
-
-	apiToken, err := m.apiTokenRepo.GetByTokenWithCache(c.Request().Context(), token)
-	if err != nil || apiToken == nil {
-		m.logger.Error("failed to get API token", log.Error(err))
-		return c.JSON(http.StatusUnauthorized, domain.PWResponse{
-			Success: false,
-			Message: "Unauthorized",
-		})
-	}
-
-	ctx := context.WithValue(c.Request().Context(), domain.CtxAuthInfoKey, &domain.CtxAuthInfo{
-		IsToken:    true,
-		Permission: apiToken.Permission,
-		UserId:     apiToken.UserID,
-		KBId:       apiToken.KbId,
+		return next(c)
 	})
-
-	req := c.Request().WithContext(ctx)
-	c.SetRequest(req)
-
-	return next(c)
 }
 
 func (m *JWTMiddleware) ValidateUserRole(role consts.UserRole) echo.MiddlewareFunc {
@@ -120,26 +72,15 @@ func (m *JWTMiddleware) ValidateUserRole(role consts.UserRole) echo.MiddlewareFu
 				})
 			}
 
-			if authInfo.IsToken {
-				// token 视为普通用户 没有管理员相关权限
-				if role == consts.UserRoleAdmin {
-					return c.JSON(http.StatusUnauthorized, domain.PWResponse{
-						Success: false,
-						Message: "token not support admin role",
-					})
-				}
-			} else {
-				valid, err := m.userAccessRepo.ValidateRole(authInfo.UserId, role)
+			valid, err := m.userAccessRepo.ValidateRole(authInfo.UserId, role)
 
-				if err != nil || !valid {
-					m.logger.Error("ValidateRole check", log.Any("user_id", authInfo.UserId), log.Any("valid", valid))
-					return c.JSON(http.StatusForbidden, domain.PWResponse{
-						Success: false,
-						Message: "StatusForbidden ValidateRole",
-					})
-				}
+			if err != nil || !valid {
+				m.logger.Error("ValidateRole check", log.Any("user_id", authInfo.UserId), log.Any("valid", valid))
+				return c.JSON(http.StatusForbidden, domain.PWResponse{
+					Success: false,
+					Message: "StatusForbidden ValidateRole",
+				})
 			}
-
 			return next(c)
 		}
 	}
@@ -156,47 +97,26 @@ func (m *JWTMiddleware) ValidateKBUserPerm(perm consts.UserKBPermission) echo.Mi
 				})
 			}
 
-			kbId, _ := GetKbID(c)
-
-			if authInfo.IsToken {
-
-				if authInfo.KBId != kbId {
-					m.logger.Error("ValidateKBUserPerm ValidateTokenKBPerm kbId", "authInfo.KBId", authInfo.KBId, "kbId", kbId)
-					return c.JSON(http.StatusForbidden, domain.PWResponse{
-						Success: false,
-						Message: "Unauthorized ValidateTokenKBPerm kbId",
-					})
-				}
-
-				if perm == consts.UserKBPermissionNotNull {
-					if authInfo.Permission == consts.UserKBPermissionNull {
-						return c.JSON(http.StatusForbidden, domain.PWResponse{
-							Success: false,
-							Message: "Unauthorized ValidateTokenKBPerm",
-						})
-					}
-				} else if authInfo.Permission != consts.UserKBPermissionFullControl && authInfo.Permission != perm {
-					return c.JSON(http.StatusForbidden, domain.PWResponse{
-						Success: false,
-						Message: "Unauthorized ValidateTokenKBPerm",
-					})
-				}
-			} else {
-				// 正常用户请求
-				valid, err := m.userAccessRepo.ValidateKBPerm(kbId, authInfo.UserId, perm)
-				if err != nil || !valid {
-					if err != nil {
-						m.logger.Error("ValidateKBUserPerm ValidateKBPerm failed", log.Error(err))
-					} else {
-						m.logger.Info("ValidateKBUserPerm ValidateKBPerm failed", log.String("kb_id", kbId), log.String("user_id", authInfo.UserId))
-					}
-					return c.JSON(http.StatusForbidden, domain.PWResponse{
-						Success: false,
-						Message: "Unauthorized ValidateKBPerm",
-					})
-				}
+			kbId, err := GetKbID(c)
+			if err != nil || kbId == "" {
+				return c.JSON(http.StatusBadRequest, domain.PWResponse{
+					Success: false,
+					Message: "knowledge base ID is required",
+				})
 			}
 
+			valid, err := m.userAccessRepo.ValidateKBPerm(kbId, authInfo.UserId, perm)
+			if err != nil || !valid {
+				if err != nil {
+					m.logger.Error("ValidateKBUserPerm ValidateKBPerm failed", log.Error(err))
+				} else {
+					m.logger.Info("ValidateKBUserPerm ValidateKBPerm failed", log.String("kb_id", kbId), log.String("user_id", authInfo.UserId))
+				}
+				return c.JSON(http.StatusForbidden, domain.PWResponse{
+					Success: false,
+					Message: "Unauthorized ValidateKBPerm",
+				})
+			}
 			return next(c)
 		}
 	}
@@ -240,45 +160,37 @@ func (m *JWTMiddleware) MustGetUserID(c echo.Context) (string, bool) {
 }
 
 func GetKbID(c echo.Context) (string, error) {
+	usesID := c.Path() == "/api/v1/knowledge_base/detail"
 	switch c.Request().Method {
 	case http.MethodGet, http.MethodDelete:
-		var kbId string
-		if strings.Contains(c.Request().URL.Path, "knowledge_base") {
-			kbId = c.QueryParam("id")
-			if kbId != "" {
-				return kbId, nil
-			}
+		if usesID {
+			return c.QueryParam("id"), nil
 		}
-
-		kbId = c.QueryParam("kb_id")
-		if kbId != "" {
-			return kbId, nil
-		}
-
-		return "", nil
+		return c.QueryParam("kb_id"), nil
 
 	case http.MethodPost, http.MethodPatch, http.MethodPut:
-
-		bodyBytes, err := io.ReadAll(c.Request().Body)
+		body, err := io.ReadAll(c.Request().Body)
 		if err != nil {
 			return "", err
 		}
+		c.Request().Body = io.NopCloser(bytes.NewReader(body))
 
-		c.Request().Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
-
-		var m map[string]interface{}
-		if err := json.Unmarshal(bodyBytes, &m); err == nil {
-			if strings.Contains(c.Request().URL.Path, "knowledge_base") {
-				if id, exists := m["id"].(string); exists && id != "" {
-					return id, nil
-				}
+		if usesID {
+			var target struct {
+				ID string `json:"id"`
 			}
-
-			if id, exists := m["kb_id"].(string); exists && id != "" {
-				return id, nil
+			if err := json.Unmarshal(body, &target); err != nil {
+				return "", err
 			}
+			return target.ID, nil
 		}
-		return "", nil
+		var target struct {
+			KBID string `json:"kb_id"`
+		}
+		if err := json.Unmarshal(body, &target); err != nil {
+			return "", err
+		}
+		return target.KBID, nil
 	default:
 		return "", nil
 	}

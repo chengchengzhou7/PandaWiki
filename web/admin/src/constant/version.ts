@@ -5,6 +5,8 @@ import proVersion from '@/assets/images/pro-version.png';
 import businessVersion from '@/assets/images/business-version.png';
 import enterpriseVersion from '@/assets/images/enterprise-version.png';
 
+export const DEVELOPMENT_VERSION = 'v0.1';
+
 export const PROFESSION_VERSION_PERMISSION = [
   ConstsLicenseEdition.LicenseEditionProfession,
   ConstsLicenseEdition.LicenseEditionBusiness,
@@ -23,7 +25,7 @@ export const ENTERPRISE_VERSION_PERMISSION = [
 export const VersionInfoMap = {
   [ConstsLicenseEdition.LicenseEditionFree]: {
     permission: ConstsLicenseEdition.LicenseEditionFree,
-    label: '开源版',
+    label: '开发版',
     image: freeVersion,
     bgColor: '#8E9DAC',
     nextVersion: ConstsLicenseEdition.LicenseEditionProfession,
@@ -90,15 +92,10 @@ export interface VersionInfo {
     /** 访问流量分析 */
     trafficAnalysis: FeatureStatus;
     /** 自定义 AI 提示词 */
-    customAIPrompt: FeatureStatus;
     /** SSO 登录 */
     ssoLogin: number;
     /** 访客权限控制 */
     visitorPermissionControl: FeatureStatus;
-    /** 页面水印 */
-    pageWatermark: FeatureStatus;
-    /** 内容不可复制 */
-    contentNoCopy: FeatureStatus;
     /** 敏感内容过滤 */
     sensitiveContentFilter: FeatureStatus;
     /** 网页挂件机器人 */
@@ -113,8 +110,6 @@ export interface VersionInfo {
     wecomServiceRobot: FeatureStatus;
     /** Discord 问答机器人 */
     discordQARobot: FeatureStatus;
-    /** 文档历史版本管理 */
-    docVersionHistory: FeatureStatus;
     /** API 调用 */
     apiCall: FeatureStatus;
     /** 项目源码 */
@@ -127,21 +122,18 @@ export interface VersionInfo {
  */
 export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
   [ConstsLicenseEdition.LicenseEditionFree]: {
-    label: '开源版',
+    label: '开发版',
     features: {
-      wikiCount: 1,
-      docCountPerWiki: 300,
-      adminCount: 1,
-      adminPermissionControl: FeatureStatus.NOT_SUPPORTED,
+      wikiCount: Infinity,
+      docCountPerWiki: Infinity,
+      adminCount: Infinity,
+      adminPermissionControl: FeatureStatus.SUPPORTED,
       seoConfig: FeatureStatus.BASIC,
       multiLanguage: FeatureStatus.NOT_SUPPORTED,
-      customCopyright: FeatureStatus.NOT_SUPPORTED,
-      trafficAnalysis: FeatureStatus.BASIC,
-      customAIPrompt: FeatureStatus.NOT_SUPPORTED,
+      customCopyright: FeatureStatus.SUPPORTED,
+      trafficAnalysis: FeatureStatus.ADVANCED,
       ssoLogin: 0,
       visitorPermissionControl: FeatureStatus.NOT_SUPPORTED,
-      pageWatermark: FeatureStatus.NOT_SUPPORTED,
-      contentNoCopy: FeatureStatus.NOT_SUPPORTED,
       sensitiveContentFilter: FeatureStatus.NOT_SUPPORTED,
       webWidgetRobot: FeatureStatus.BASIC,
       feishuQARobot: FeatureStatus.BASIC,
@@ -149,8 +141,7 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       wecomQARobot: FeatureStatus.BASIC,
       wecomServiceRobot: FeatureStatus.BASIC,
       discordQARobot: FeatureStatus.BASIC,
-      docVersionHistory: FeatureStatus.NOT_SUPPORTED,
-      apiCall: FeatureStatus.NOT_SUPPORTED,
+      apiCall: FeatureStatus.SUPPORTED,
       sourceCode: FeatureStatus.SUPPORTED,
     },
   },
@@ -165,11 +156,8 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       multiLanguage: FeatureStatus.SUPPORTED,
       customCopyright: FeatureStatus.SUPPORTED,
       trafficAnalysis: FeatureStatus.ADVANCED,
-      customAIPrompt: FeatureStatus.SUPPORTED,
       ssoLogin: 0,
       visitorPermissionControl: FeatureStatus.NOT_SUPPORTED,
-      pageWatermark: FeatureStatus.NOT_SUPPORTED,
-      contentNoCopy: FeatureStatus.NOT_SUPPORTED,
       sensitiveContentFilter: FeatureStatus.NOT_SUPPORTED,
       webWidgetRobot: FeatureStatus.ADVANCED,
       feishuQARobot: FeatureStatus.ADVANCED,
@@ -177,7 +165,6 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       wecomQARobot: FeatureStatus.ADVANCED,
       wecomServiceRobot: FeatureStatus.ADVANCED,
       discordQARobot: FeatureStatus.ADVANCED,
-      docVersionHistory: FeatureStatus.NOT_SUPPORTED,
       apiCall: FeatureStatus.NOT_SUPPORTED,
       sourceCode: FeatureStatus.NOT_SUPPORTED,
     },
@@ -193,11 +180,8 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       multiLanguage: FeatureStatus.SUPPORTED,
       customCopyright: FeatureStatus.SUPPORTED,
       trafficAnalysis: FeatureStatus.ADVANCED,
-      customAIPrompt: FeatureStatus.SUPPORTED,
       ssoLogin: 2000,
       visitorPermissionControl: FeatureStatus.SUPPORTED,
-      pageWatermark: FeatureStatus.SUPPORTED,
-      contentNoCopy: FeatureStatus.SUPPORTED,
       sensitiveContentFilter: FeatureStatus.SUPPORTED,
       webWidgetRobot: FeatureStatus.ADVANCED,
       feishuQARobot: FeatureStatus.ADVANCED,
@@ -205,7 +189,6 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       wecomQARobot: FeatureStatus.ADVANCED,
       wecomServiceRobot: FeatureStatus.ADVANCED,
       discordQARobot: FeatureStatus.ADVANCED,
-      docVersionHistory: FeatureStatus.SUPPORTED,
       apiCall: FeatureStatus.SUPPORTED,
       sourceCode: FeatureStatus.NOT_SUPPORTED,
     },
@@ -221,11 +204,8 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       multiLanguage: FeatureStatus.SUPPORTED,
       customCopyright: FeatureStatus.SUPPORTED,
       trafficAnalysis: FeatureStatus.ADVANCED,
-      customAIPrompt: FeatureStatus.SUPPORTED,
       ssoLogin: Infinity,
       visitorPermissionControl: FeatureStatus.SUPPORTED,
-      pageWatermark: FeatureStatus.SUPPORTED,
-      contentNoCopy: FeatureStatus.SUPPORTED,
       sensitiveContentFilter: FeatureStatus.SUPPORTED,
       webWidgetRobot: FeatureStatus.ADVANCED,
       feishuQARobot: FeatureStatus.ADVANCED,
@@ -233,7 +213,6 @@ export const VERSION_INFO: Record<ConstsLicenseEdition, VersionInfo> = {
       wecomQARobot: FeatureStatus.ADVANCED,
       wecomServiceRobot: FeatureStatus.ADVANCED,
       discordQARobot: FeatureStatus.ADVANCED,
-      docVersionHistory: FeatureStatus.SUPPORTED,
       apiCall: FeatureStatus.SUPPORTED,
       sourceCode: FeatureStatus.SUPPORTED,
     },
@@ -252,11 +231,8 @@ export const FEATURE_LABELS: Record<string, string> = {
   multiLanguage: '多语言支持',
   customCopyright: '自定义版权信息',
   trafficAnalysis: '访问流量分析',
-  customAIPrompt: '自定义 AI 提示词',
   ssoLogin: 'SSO 登录',
   visitorPermissionControl: '访客权限控制',
-  pageWatermark: '页面水印',
-  contentNoCopy: '内容不可复制',
   sensitiveContentFilter: '敏感内容过滤',
   webWidgetRobot: '网页挂件机器人',
   feishuQARobot: '飞书问答机器人',
@@ -264,7 +240,6 @@ export const FEATURE_LABELS: Record<string, string> = {
   wecomQARobot: '企业微信问答机器人',
   wecomServiceRobot: '企业微信客服机器人',
   discordQARobot: 'Discord 问答机器人',
-  docVersionHistory: '文档历史版本管理',
   apiCall: 'API 调用',
   sourceCode: '项目源码',
 };
